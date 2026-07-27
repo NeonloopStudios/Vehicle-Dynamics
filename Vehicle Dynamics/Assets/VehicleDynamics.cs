@@ -25,6 +25,8 @@ public class VehicleDynamics : MonoBehaviour
     public float trackwidth; //in m
     public float sprungMass; //in kg
     public Vector3 COG;
+    public float maxSteerAngle; //deg
+    public float steerSpeed; //deg per second
 
     [Header("Tire")]
     public float tireDiam;
@@ -44,6 +46,9 @@ public class VehicleDynamics : MonoBehaviour
     [Range(0,1)] public float antiLift;
     [Range(0,1)] public float ratioDamp_c; //compression
     [Range(0,1)] public float ratioDamp_r; //rebound
+
+    [Header("Engine & Braking")]
+
     
     [Header("References")]
     public Rigidbody rb;
@@ -65,7 +70,10 @@ public class VehicleDynamics : MonoBehaviour
     float[] tirePos = new float[4]; //current tire vertical positions
     float[] tireVel = new float[4]; //current tire vertical velocities
     float[] tireForce = new float[4]; //current vertical force on the tire
-    Vector3[] tireFwd = new Vector3[4]; //current forward direction of the tire
+    Vector3[] contactForce = new Vector3[4]; //the contact force between the tire and the ground
+    Vector3[] tireFwd = new Vector3[4]; //current forward direction of the tire, in world coordinates
+    Vector3[] prevCtrPos = new Vector3[4]; //previous world position of the tire center
+    Vector3[] ctrVel = new Vector3[4]; //world velocity of the tire center
     float[] ARB_k = new float[2]; //front and rear ARB stiffness in N/m
     Vector3 localVel = Vector3.zero;
     Vector3 prevVel = Vector3.zero;
@@ -74,6 +82,10 @@ public class VehicleDynamics : MonoBehaviour
     float[] damp_r = new float[2]; //damping rate in rebound, in N/(m/s)
     float[] slipAngle = new float[4]; //in rad
     float[] slipRatio = new float[4];
+    public float steerAngle; //deg; positive is right
+    float[] prev_vel_ang = new float[4]; //the previous angular velocity of each tire
+    float throttle;
+    float brake;
 
     void Start()
     {
@@ -83,11 +95,13 @@ public class VehicleDynamics : MonoBehaviour
         tirePos[2] = restPos[1];
         tirePos[3] = restPos[1];
         for(int i=0; i<4; i++) tireForce[i] = 0;
+        for(int i=0; i<4; i++) tireFwd[i] = transform.forward;
     }
 
     void Update()
     {
         Physics.gravity = new Vector3(0f, -g, 0f); 
+        InputControls();
     }
 
     void OnValidate()
@@ -96,19 +110,26 @@ public class VehicleDynamics : MonoBehaviour
     }
 
     void FixedUpdate()
-    {
-        //TEMPORARY: tire forward
-        for(int i=0; i<4; i++) tireFwd[i] = transform.forward;
-        
+    {   
         //Find velocity, acceleration, and other values
         Instruments();
         
         //Solve the positions, velocities, and forces on each tire
         for(int i=0; i<4; i++)
         {
+            //Steer the front tires
+            if(i<2)
+            {
+                tireFwd[i] = SteerSolver(i);
+            }
+            else
+            {
+                tireFwd[i] = transform.forward;
+            }
+            
+            //Solve the suspension forces
             Vector3 tireCtr;
             Vector3 res = SuspensionSolver(i, out tireCtr);
-
             tirePos[i] = res.x;
             tireVel[i] = res.y;
             tireForce[i] = res.z;
@@ -116,8 +137,12 @@ public class VehicleDynamics : MonoBehaviour
             rb.AddForceAtPosition(-tireForce[i] * transform.up, tireCtr);
             //Debug.Log(i + "   " + tirePos[i] + "   " + tireVel[i] + "   " + tireForce[i]);
 
-            slipAngle[i] = slip.x * Mathf.Deg2Rad;
-            slipRatio[i] = slip.y;
+            //Find the slip angle and slip ratio
+            slipAngle[i] = SlipAngle(i, tireCtr, tireFwd[i]);
+            slipRatio[i] = SlipRatio(i);
+
+            //slipAngle[i] = slip.x * Mathf.Deg2Rad;
+            //slipRatio[i] = slip.y;
         }
     }
 
@@ -213,7 +238,7 @@ public class VehicleDynamics : MonoBehaviour
         int axle = (i<2) ? 0 : 1;
 
         //Get tire force
-        Vector3 contactForce = ContactSolver(i, out tireCtr);
+        contactForce[i] = ContactSolver(i, out tireCtr);
 
         //Get basic spring force
         float springForce = (restPos[axle] - tirePos[i]) * wheelRate[axle];
@@ -232,13 +257,13 @@ public class VehicleDynamics : MonoBehaviour
         float damperForce = -tireVel[i] * damp_k;
 
         //Predict tire movement
-        force = contactForce.y - (wheelMass * g) + springForce + antiForce + barForce + damperForce; //positive up
+        force = contactForce[i].y - (wheelMass * g) + springForce + antiForce + barForce + damperForce; //positive up
         float accel = force / wheelMass;
         float dt = Time.fixedDeltaTime;
         vel = tireVel[i] + accel * dt;
         pos = tirePos[i] + vel * dt + 0.5f * accel * Mathf.Pow(dt, 2); //left out acceleration term for stability purposes
 
-        if(i==1) Debug.Log("c " + contactForce.y + " |  s " + springForce + " |  a " + antiForce + " |  b " + barForce + " |  d " + damperForce);
+        //if(i==1) Debug.Log("c " + contactForce[i].y + " |  s " + springForce + " |  a " + antiForce + " |  b " + barForce + " |  d " + damperForce);
         
         return new Vector3(pos, vel, springForce + antiForce + barForce + damperForce);
     }
@@ -294,5 +319,71 @@ public class VehicleDynamics : MonoBehaviour
         rb.AddForceAtPosition(force.x * transform.right + force.z * transform.forward, origin - transform.up * tireDiam * 0.5f);
         
         return force;
+    }
+
+    Vector3 SteerSolver(int i)
+    {
+        Vector3 fwd = Vector3.zero;
+
+        float angle = 90 - steerAngle; //convert to trigo circle
+        angle = angle * Mathf.Deg2Rad;
+        fwd = transform.forward * Mathf.Sin(angle) + transform.right * Mathf.Cos(angle);
+
+        return fwd.normalized;
+    }
+
+    float WheelTorque(int i) //the driving/braking torque at the wheel hub, in Nm, positive so that the force at the contact point is acting back (to z-)
+    {
+        float torque = 0;
+
+        return torque;
+    }
+
+    float WheelSpeed(int i)
+    {
+        float vel_ang = 0;
+        float accel_ang = 0;
+
+        float torque = WheelTorque(i) - contactForce[i].z * tireDiam * 0.5f; //positive so that the force at the contact point is acting back (to z-)
+        float inertia = 0.5f * wheelMass * Mathf.Pow(tireDiam/2, 2);
+
+        accel_ang = torque / inertia;
+        vel_ang = prev_vel_ang[i] + accel_ang * Time.fixedDeltaTime;
+        prev_vel_ang[i] = vel_ang;
+
+        return vel_ang;
+    }
+
+    float SlipAngle(int i, Vector3 tireCtr, Vector3 fwd)
+    {
+        float angle = 0;
+
+        ctrVel[i] = (tireCtr - prevCtrPos[i]) / Time.fixedDeltaTime;
+        angle = Vector3.SignedAngle(fwd, ctrVel[i], -transform.up);
+
+        if(Mathf.Abs(angle) > 90) angle = -SlipAngle(i, tireCtr, -fwd);
+
+        prevCtrPos[i] = tireCtr;
+
+        //Debug.Log(i + "   " + angle);
+
+        return angle;
+    }
+
+    float SlipRatio(int i)
+    {
+        float ratio = 0;
+
+        float contactVel = WheelSpeed(i) * tireDiam * 0.5f;
+        ratio = (contactVel - ctrVel[i].magnitude) / Mathf.Max(Mathf.Abs(contactVel), Mathf.Abs(ctrVel[i].magnitude));
+
+        Debug.Log(i + "   " + ratio);
+
+        return ratio;
+    }
+
+    void InputControls()
+    {
+        
     }
 }
