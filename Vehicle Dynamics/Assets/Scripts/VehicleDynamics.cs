@@ -1,7 +1,6 @@
-using Unity.VisualScripting;
-using UnityEditor.IMGUI.Controls;
+using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.SocialPlatforms;
+using UnityEngine.InputSystem;
 
 [System.Serializable]
 public class Surface
@@ -15,10 +14,19 @@ public class Surface
 
 public class VehicleDynamics : MonoBehaviour
 {
+    public enum driveType
+    {
+        FWD, //forward wheel drive
+        RWD, //rear wheel drive
+        EWD, //4 wheel drive (Equal split between axles)
+        AWD //all wheel drive
+    }
+    
     //Coordinates (and their 0 point): Z is forward (mid wheelbase), X is right (centerline), Y is up (road surface, when static loaded)
 
     [Header("Universal")]
     public float g; //gravitational acceleration
+    public bool keyboardInput;
 
     [Header("Chassis & Mass")]
     public float wheelbase; //in m
@@ -26,7 +34,8 @@ public class VehicleDynamics : MonoBehaviour
     public float sprungMass; //in kg
     public Vector3 COG;
     public float maxSteerAngle; //deg
-    public float steerSpeed; //deg per second
+    public float steerSpeed; //deg per second, for keyboard input
+    public float steerSpeedNerf; //removed deg per second (from steerSpeed) per m/s of car speed
 
     [Header("Tire")]
     public float tireDiam;
@@ -37,6 +46,7 @@ public class VehicleDynamics : MonoBehaviour
     public float C_coeff; //multiplied with the C for the lateral force to get the longitudinal force
     public int surfaceNr;
     public float nrOfTireRays;
+    public float contactForceDamp;
     
     [Header("Suspension")]
     public float clearance; //at static loaded conditions, in m
@@ -49,7 +59,16 @@ public class VehicleDynamics : MonoBehaviour
     [Range(0,1)] public float ratioDamp_r; //rebound
 
     [Header("Engine & Braking")]
-
+    public bool is_EV;
+    public float shaftpower; //in kW
+    public float rated_rpm; //the rated rpm of the electric motor; leave blank for ICE
+    public float engine_inertia;
+    public float finalDrive;
+    public float reverseRatio; //in addition to final drive
+    public float[] gearRatio; //value with index zero doesn't matter as it correlates with neutral
+    public driveType drive;
+    public float brakeTarget_g; //maximum braking g-force
+    public float brakeBias_f; //fraction
     
     [Header("References")]
     public Rigidbody rb;
@@ -58,11 +77,11 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject faShow;
     public GameObject raShow;
     public GameObject floor;
-    public Vector2 slip; //first angle in deg, then ratio
+    public PlayerInput playerInput;
 
     //PRIVATE
-    public Vector3 FA; //front axle
-    public Vector3 RA; //rear axle
+    Vector3 FA; //front axle
+    Vector3 RA; //rear axle
     float weightFrac; //fraction of weight on front axle, static loaded
     float[] weightDis = new float[2]; //the static loaded weight per tire; first front axle then rear axle
     float[] wheelRate = new float[2]; //in N/m
@@ -72,6 +91,8 @@ public class VehicleDynamics : MonoBehaviour
     float[] tireVel = new float[4]; //current tire vertical velocities
     float[] tireForce = new float[4]; //current vertical force on the tire
     Vector3[] contactForce = new Vector3[4]; //the contact force between the tire and the ground
+    Vector3[] prevContactForce = new Vector3[4];
+    float[] contactForceVel = new float[4];
     Vector3[] tireFwd = new Vector3[4]; //current forward direction of the tire, in world coordinates
     Vector3[] prevCtrPos = new Vector3[4]; //previous world position of the tire center
     Vector3[] ctrVel = new Vector3[4]; //world velocity of the tire center
@@ -82,14 +103,30 @@ public class VehicleDynamics : MonoBehaviour
     Vector3 localAccel = Vector3.zero; //braking is negative in z
     float[] damp_c = new float[2]; //damping rate in compression, in N/(m/s)
     float[] damp_r = new float[2]; //damping rate in rebound, in N/(m/s)
-    float[] slipAngle = new float[4]; //in rad
+    float[] slipAngle = new float[4]; //in deg
     float[] slipRatio = new float[4];
     float[] wheelSpeed = new float[4];
-    public float steerAngle; //deg; positive is right
+    float steerAngle; //deg; positive is right
     float[] prev_vel_ang = new float[4]; //the previous angular velocity of each tire
-    float throttle;
-    float brake;
+    [Range(0,1)] float throttle;
+    [Range(0,1)] float brake;
     float[] wheelAng = new float[4];
+    float brakeBias_r;
+    public int gear; //-1 for reverse, 0 for neutral
+    float[] engineSpeed = new float[4]; //not true engine speed
+
+    //Input Actions
+    InputAction W;
+    InputAction S;
+    InputAction A;
+    InputAction D;
+
+    void Awake(){
+        W = playerInput.actions.FindAction("W");
+        S = playerInput.actions.FindAction("S");
+        A = playerInput.actions.FindAction("A");
+        D = playerInput.actions.FindAction("D");
+    }
 
     void Start()
     {
@@ -106,6 +143,11 @@ public class VehicleDynamics : MonoBehaviour
     {
         Physics.gravity = new Vector3(0f, -g, 0f); 
         InputControls();
+
+        //Values which don't require fixedDeltaTime to update
+        UpdateValues();
+
+        //Debug.Log(OptimalSlip(0));
     }
 
     void OnValidate()
@@ -149,7 +191,7 @@ public class VehicleDynamics : MonoBehaviour
             //slipRatio[i] = slip.y;
         }
 
-        Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + WheelTorque(2) + "   " + (contactForce[2].z * tireDiam * 0.5f));
+        //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + WheelTorque(2) + "   " + (contactForce[2].z * tireDiam * 0.5f));
     }
 
     void VehicleSetUp()
@@ -223,6 +265,9 @@ public class VehicleDynamics : MonoBehaviour
             damp_c[i] = crt_damp[i] * ratioDamp_c;
             damp_r[i] = crt_damp[i] * ratioDamp_r;
         }
+
+        //Brake Bias
+        brakeBias_r = 1 - brakeBias_f;
     }
 
     void Instruments()
@@ -235,6 +280,14 @@ public class VehicleDynamics : MonoBehaviour
         //Debug.Log(localVel + "   " + localAccel);
     }
 
+    void UpdateValues()
+    {
+        for(int i=0; i<4; i++)
+        {
+            engineSpeed[i] = EngineSpeed(i);
+        }
+    }
+
     Vector3 SuspensionSolver(int i, out Vector3 tireCtr)
     {
         float pos = 0;
@@ -245,6 +298,11 @@ public class VehicleDynamics : MonoBehaviour
 
         //Get tire force
         contactForce[i] = ContactSolver(i, out tireCtr);
+
+        // contactForceVel[i] = contactForce[i].x - prevContactForce[i].x;
+        // prevContactForce[i] = contactForce[i];
+        // Debug.Log(i + "   " + contactForce[i].x + "   " + contactForceVel[i] + "   " + (contactForce[i].x - contactForceVel[i] * contactForceDamp));
+        // contactForce[i] -= new Vector3(contactForceVel[i] * contactForceDamp, 0f, 0f);
 
         //Get basic spring force
         float springForce = (restPos[axle] - tirePos[i]) * wheelRate[axle];
@@ -267,7 +325,7 @@ public class VehicleDynamics : MonoBehaviour
         float accel = force / wheelMass;
         float dt = Time.fixedDeltaTime;
         vel = tireVel[i] + accel * dt;
-        pos = tirePos[i] + vel * dt + 0.5f * accel * Mathf.Pow(dt, 2);
+        pos = tirePos[i] + vel * dt; // + 0.5f * accel * Mathf.Pow(dt, 2);
 
         //if(i==1) Debug.Log("c " + contactForce[i].y + " |  s " + springForce + " |  a " + antiForce + " |  b " + barForce + " |  d " + damperForce);
         
@@ -306,16 +364,7 @@ public class VehicleDynamics : MonoBehaviour
                 f = new Vector2(f.x * Mathf.Sin(Mathf.Abs(ang)), f.y * Mathf.Cos(Mathf.Abs(ang)));
                 if(ang > 0) f = new Vector2(-f.x, f.y);
 
-                force += new Vector3(0f, f.y, f.x);
-
-                //Grip Force
-                Surface sf = surfaces[surfaceNr];
-                float B_rad = sf.B * Mathf.Deg2Rad;
-
-                float f_lat = Mathf.Abs(f.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(B_rad * slipAngle[i] - sf.E * (B_rad * slipAngle[i] - Mathf.Atan(B_rad * slipAngle[i])))); //in X direction
-                float f_long = Mathf.Abs(f.y) * sf.D * Mathf.Sin(sf.C * C_coeff * Mathf.Atan(B_rad * slipRatio[i] - sf.E * (B_rad * slipRatio[i] - Mathf.Atan(B_rad * slipRatio[i])))); //in Z direction
-            
-                force += new Vector3(f_lat, 0f, f_long);
+                force += new Vector3(0f, f.y, 0f);
             }
             else
             {
@@ -323,8 +372,18 @@ public class VehicleDynamics : MonoBehaviour
             }
         }
 
+        //Grip Force
+        Surface sf = surfaces[surfaceNr];
+        float B_rad = sf.B / Mathf.Deg2Rad;
+
+        float f_lat = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(B_rad * slipAngle[i] - sf.E * (B_rad * slipAngle[i] - Mathf.Atan(B_rad * slipAngle[i])))); //in X direction
+        float f_long = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * C_coeff * Mathf.Atan(sf.B * slipRatio[i] - sf.E * (sf.B * slipRatio[i] - Mathf.Atan(sf.B * slipRatio[i])))); //in Z direction
+
+        force += new Vector3(f_lat, 0f, f_long);
+
         //Add tire lateral and longitudinal forces to vehicle
-        rb.AddForceAtPosition(force.x * transform.right + force.z * transform.forward, origin - transform.up * tireDiam * 0.5f);
+        Vector3 tireRight = -Vector3.Cross(tireFwd[i], transform.up);
+        rb.AddForceAtPosition(force.x * tireRight + force.z * tireFwd[i], origin - transform.up * tireDiam * 0.5f);
         
         return force;
     }
@@ -340,11 +399,109 @@ public class VehicleDynamics : MonoBehaviour
         return fwd.normalized;
     }
 
+    float EngineSpeed(int i)
+    {
+        float eng_spd = 0;
+        float shaft_spd = 0; //driveshaft angular velocity, for ICE
+        
+        if (is_EV)
+        {
+            eng_spd = wheelSpeed[i] * finalDrive;
+            if(gear == -1) eng_spd *= reverseRatio;
+        }
+        else
+        {
+            shaft_spd = wheelSpeed[i] * finalDrive;
+
+            if(gear == -1)
+            {
+                eng_spd = shaft_spd * reverseRatio;
+            }
+            else if(gear != 0 && gear < gearRatio.Length)
+            {
+                eng_spd = shaft_spd * gearRatio[gear];
+            }
+            else if(gear == 0)
+            {
+                //add neutral revving
+            }
+        }
+
+        return eng_spd;
+    }
+
     float WheelTorque(int i) //the driving/braking torque at the wheel hub, in Nm, positive so that the force at the contact point is acting back (to z-)
     {
-        float torque = slip.y;
+        float dr_tor = 0;
+        float br_tor = 0;
 
-        return torque;
+        //Driving
+        float spd = 0;
+        float factor = 1;
+        if(drive == driveType.FWD && i < 2)
+        {
+            spd = engineSpeed[i];
+            factor = 0.5f;
+        }
+        else if(drive == driveType.RWD && i > 1)
+        {
+            spd = engineSpeed[i];
+            factor = 0.5f;
+        }
+        else if(drive == driveType.EWD)
+        {
+            spd = engineSpeed[i];
+            factor = 0.25f;
+        }
+        else if(drive == driveType.AWD)
+        {
+            spd = engineSpeed[i];
+
+            float sum = 0;
+            for (int j=0; j<4; j++)
+            {
+                sum += contactForce[j].y;
+            }
+            factor = contactForce[i].y / sum;
+        }
+        if(spd != 0)
+        {
+            if (is_EV)
+            {
+                float rated_spd = rated_rpm * 2 * Mathf.PI / 60;
+                dr_tor = (shaftpower * 1000 / rated_spd) * factor;
+                
+                //Cap angular speed
+                if(spd > 0.9f * rated_spd)
+                {
+                    dr_tor = dr_tor * (spd - rated_spd) / (0.1f * rated_spd);
+                }
+            }
+            else
+            {
+                dr_tor = shaftpower * 1000 / spd;
+                //add redline
+            }
+        }
+        dr_tor = throttle * dr_tor;
+        if(gear == -1) dr_tor = -dr_tor;
+
+        //Braking
+        float maxBrakeForce = sprungMass * brakeTarget_g * g;
+        float maxBrakeTorque = maxBrakeForce * tireDiam * 0.5f;
+        br_tor = brake * maxBrakeTorque;
+        if(i < 2)
+        {
+            br_tor = br_tor * brakeBias_f;
+        }
+        else
+        {
+            br_tor = br_tor * brakeBias_r;
+        }
+        br_tor = br_tor * Mathf.Sign(wheelSpeed[i]);
+        if(wheelSpeed[i] < 5) br_tor = br_tor * (Mathf.Abs(wheelSpeed[i]) / 5);
+
+        return dr_tor - br_tor;
     }
 
     float WheelSpeed(int i)
@@ -354,11 +511,13 @@ public class VehicleDynamics : MonoBehaviour
 
         float resistance = rolling_resistance * contactForce[i].y * ctrVel_sign[i];
         if (ctrVel[i].magnitude < 1) resistance = resistance * ctrVel[i].magnitude;
-
+        
         float torque = WheelTorque(i) - (contactForce[i].z * tireDiam * 0.5f) - (resistance * tireDiam * 0.5f); //positive so that the force at the contact point is acting back (to z-)
         float inertia = 0.5f * wheelMass * Mathf.Pow(tireDiam/2, 2);
 
-        accel_ang = torque / inertia;
+        if(float.IsNaN(torque)) torque = 0;
+
+        accel_ang = torque / (inertia + engine_inertia);
         vel_ang = prev_vel_ang[i] + accel_ang * Time.fixedDeltaTime;
         prev_vel_ang[i] = vel_ang;
 
@@ -378,14 +537,14 @@ public class VehicleDynamics : MonoBehaviour
 
         prevCtrPos[i] = tireCtr;
 
-        if (ctrVel[i].magnitude < 1)
+        if (ctrVel[i].magnitude < 1 && WheelTorque(i) < 1)
         {
             angle = angle * ctrVel[i].magnitude;
         }
 
-        //Debug.Log(i + "   " + angle);
+        if(float.IsNaN(angle)) return 0;
 
-        return angle;
+        return angle * Mathf.Deg2Rad;
     }
 
     float SlipRatio(int i)
@@ -400,15 +559,16 @@ public class VehicleDynamics : MonoBehaviour
         {
             ctrVel_sign[i] = 1;
         }
-        if(i==2) Debug.Log(Vector3.Angle(tireFwd[i], ctrVel[i]));
 
         float contactVel = wheelSpeed[i] * tireDiam * 0.5f;
         ratio = (contactVel - ctrVel[i].magnitude * ctrVel_sign[i]) / Mathf.Max(Mathf.Abs(contactVel), ctrVel[i].magnitude);
 
-        if (ctrVel[i].magnitude < 1)
+        if (ctrVel[i].magnitude < 1 && WheelTorque(i) < 1)
         {
             ratio = ratio * ctrVel[i].magnitude;
         }
+
+        if(float.IsNaN(ratio)) return 0;
 
         return ratio;
     }
@@ -417,9 +577,9 @@ public class VehicleDynamics : MonoBehaviour
     {
         wheelAng[i] = wheelAng[i] + wheelSpeed[i] * Time.fixedDeltaTime;
         
-        for(int j=0; j<=6; j++)
+        for(int j=0; j<=5; j++)
         {
-            float angle = wheelAng[i] + 2 * Mathf.PI * j / 6; //in rad
+            float angle = wheelAng[i] + 2 * Mathf.PI * j / 5; //in rad
             Vector3 direction = -transform.up * Mathf.Sin(angle) + tireFwd[i] * Mathf.Cos(angle);
 
             Debug.DrawRay(origin, direction * tireDiam/2, Color.white);
@@ -428,6 +588,80 @@ public class VehicleDynamics : MonoBehaviour
 
     void InputControls()
     {
+        //Axis Inputs
+        if (keyboardInput)
+        {
+            if (W.ReadValue<float>() != 0)
+            {
+                throttle += 0.01f;
+            }
+            else
+            {
+                throttle -= 0.01f;
+            }
+            throttle = Mathf.Clamp(throttle, 0f, 1f);
+
+            if (S.ReadValue<float>() != 0)
+            {
+                brake += 0.01f;
+            }
+            else
+            {
+                brake -= 0.01f;
+            }
+            brake = Mathf.Clamp(brake, 0f, 1f);
+
+            float strspd = Mathf.Clamp(steerSpeed - steerSpeedNerf * localVel.magnitude, 0.1f * steerSpeed, steerSpeed);
+            if (D.ReadValue<float>() != 0)
+            {
+                steerAngle += strspd * Time.deltaTime;
+            }
+            if (A.ReadValue<float>() != 0)
+            {
+                steerAngle -= strspd * Time.deltaTime;
+            }
+            if (D.ReadValue<float>() != 0 && A.ReadValue<float>() != 0)
+            {
+                steerAngle = 0;
+            }
+            steerAngle = Mathf.Clamp(steerAngle, -maxSteerAngle, maxSteerAngle);
+        }
+        else
+        {
+            
+        }
+
+        //Debug.Log("S: " + steerAngle + "   " + localVel.magnitude * 3.6f + " km/h   " + localAccel.magnitude / g + " g");
+        //Debug.Log(wheelSpeed[0] + "   " + wheelAng[0]);
+
+        //Regular Inputs, new input system
+    }
+
+    //Find optimal slip angle and ratio
+    Vector2 OptimalSlip(int surface)
+    {
+        Vector2 best_a = Vector2.zero; //first the angle, then the max value
+        Vector2 best_r = Vector2.zero;
+        for(int i=0; i<500; i++)
+        {
+            Surface sf = surfaces[surface];
+            float B_rad = sf.B / Mathf.Deg2Rad;
+            
+            float f_ang = sf.D * Mathf.Sin(sf.C * Mathf.Atan(B_rad * (i/10) - sf.E * (B_rad * (i/10) - Mathf.Atan(B_rad * (i/10))))); //in X direction
+            float f_rat = sf.D * Mathf.Sin(sf.C * C_coeff * Mathf.Atan(sf.B * (i/100) - sf.E * (sf.B * (i/100) - Mathf.Atan(sf.B * (i/100))))); //in Z direction
         
+            if(f_ang > best_a.y)
+            {
+                best_a.x = i/10;
+                best_a.y = f_ang;
+            }
+            if(f_rat > best_r.y)
+            {
+                best_r.x = i/100;
+                best_r.y = f_rat;
+            }
+        }
+
+        return new Vector2(best_a.x * Mathf.Rad2Deg, best_r.x);
     }
 }
