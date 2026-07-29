@@ -42,11 +42,13 @@ public class VehicleDynamics : MonoBehaviour
     public float tire_k; //the radial stiffness of the tire in N/m
     public float tire_damp; //the damping coefficient of the tire in N/(m/s)
     public float rolling_resistance;
+    public float relaxation_l;
     public Surface[] surfaces;
     public float C_coeff; //multiplied with the C for the lateral force to get the longitudinal force
     public int surfaceNr;
     public float nrOfTireRays;
     public float contactForceDamp;
+    public float transition_spd; //for low speed damping
     
     [Header("Suspension")]
     public float clearance; //at static loaded conditions, in m
@@ -114,6 +116,15 @@ public class VehicleDynamics : MonoBehaviour
     float brakeBias_r;
     public int gear; //-1 for reverse, 0 for neutral
     float[] engineSpeed = new float[4]; //not true engine speed
+    int not_stat;
+
+    //PID Force
+    [Header("PID Force")]
+    public float[] kp;
+    public float[] ki;
+    public float[] kd;
+    Vector3[] integral = new Vector3[2];
+    Vector3[] prevError = new Vector3[2];
 
     //Input Actions
     InputAction W;
@@ -189,6 +200,21 @@ public class VehicleDynamics : MonoBehaviour
 
             //slipAngle[i] = slip.x * Mathf.Deg2Rad;
             //slipRatio[i] = slip.y;
+        }
+
+        //Keep car stationary
+        if(not_stat == 0)
+        {
+            rb.AddForce(PID_Force(Vector3.zero));
+            rb.AddTorque(PID_Torque(Vector3.zero), ForceMode.Acceleration);
+        }
+        else
+        {
+            not_stat = 0;
+            integral[0] = Vector3.zero;
+            integral[1] = Vector3.zero;
+            prevError[0] = Vector3.zero;
+            prevError[1] = Vector3.zero;
         }
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + WheelTorque(2) + "   " + (contactForce[2].z * tireDiam * 0.5f));
@@ -299,11 +325,6 @@ public class VehicleDynamics : MonoBehaviour
         //Get tire force
         contactForce[i] = ContactSolver(i, out tireCtr);
 
-        // contactForceVel[i] = contactForce[i].x - prevContactForce[i].x;
-        // prevContactForce[i] = contactForce[i];
-        // Debug.Log(i + "   " + contactForce[i].x + "   " + contactForceVel[i] + "   " + (contactForce[i].x - contactForceVel[i] * contactForceDamp));
-        // contactForce[i] -= new Vector3(contactForceVel[i] * contactForceDamp, 0f, 0f);
-
         //Get basic spring force
         float springForce = (restPos[axle] - tirePos[i]) * wheelRate[axle];
 
@@ -325,7 +346,7 @@ public class VehicleDynamics : MonoBehaviour
         float accel = force / wheelMass;
         float dt = Time.fixedDeltaTime;
         vel = tireVel[i] + accel * dt;
-        pos = tirePos[i] + vel * dt; // + 0.5f * accel * Mathf.Pow(dt, 2);
+        pos = tirePos[i] + vel * dt; //+ 0.5f * accel * Mathf.Pow(dt, 2);
 
         //if(i==1) Debug.Log("c " + contactForce[i].y + " |  s " + springForce + " |  a " + antiForce + " |  b " + barForce + " |  d " + damperForce);
         
@@ -378,11 +399,42 @@ public class VehicleDynamics : MonoBehaviour
 
         float f_lat = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(B_rad * slipAngle[i] - sf.E * (B_rad * slipAngle[i] - Mathf.Atan(B_rad * slipAngle[i])))); //in X direction
         float f_long = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * C_coeff * Mathf.Atan(sf.B * slipRatio[i] - sf.E * (sf.B * slipRatio[i] - Mathf.Atan(sf.B * slipRatio[i])))); //in Z direction
+        //Vector2 f_pacejka = new Vector2(f_lat, f_long);
 
-        force += new Vector3(f_lat, 0f, f_long);
+        if(ctrVel[i].magnitude > 0.1f || WheelTorque(i) > 0.1f)
+        {
+            force += new Vector3(f_lat, 0f, f_long);
+            not_stat += 1;
+        }
+        else
+        {
+            wheelSpeed[i] = 0;
+        }
+
+        //Transient Relaxation Length
+        // float vel_long = Vector3.Dot(ctrVel[i], tireFwd[i]) / tireFwd[i].magnitude;
+        // if(vel_long < 0.1f) vel_long = 0;
+        // float dist = vel_long * Time.fixedDeltaTime;
+        // Vector2 prevForce = new Vector2(contactForce[i].x, contactForce[i].z);
+        // Vector2 rawForce = new Vector2(f_lat, f_long);
+        // Vector2 dynamicForce = prevForce + (dist / (dist + relaxation_l)) * (rawForce - prevForce);
+        
+        // force += new Vector3(dynamicForce.x, 0f, dynamicForce.y);
+
+        Vector3 tireRight = -Vector3.Cross(tireFwd[i], transform.up);
+
+        //Low Speed Damping
+        // float C_low = sf.C / transition_spd;
+        // float v_long = Vector3.Dot(ctrVel[i], tireFwd[i]) * ctrVel_sign[i] / tireFwd[i].magnitude;
+        // float v_lat = Vector3.Dot(ctrVel[i], tireRight) / tireRight.magnitude;
+        // float v_slip = wheelSpeed[i] * tireDiam * 0.5f - v_long;
+        // Vector2 f_damp = new Vector2(-C_low * v_lat, -C_low * v_slip);
+        // float blend = Mathf.Clamp01(Mathf.Abs(v_long) / transition_spd);
+        // Vector2 final_f = (1-blend) * f_damp + f_pacejka;
+
+        // force += new Vector3(final_f.x, 0f, final_f.y);
 
         //Add tire lateral and longitudinal forces to vehicle
-        Vector3 tireRight = -Vector3.Cross(tireFwd[i], transform.up);
         rb.AddForceAtPosition(force.x * tireRight + force.z * tireFwd[i], origin - transform.up * tireDiam * 0.5f);
         
         return force;
@@ -664,4 +716,45 @@ public class VehicleDynamics : MonoBehaviour
 
         return new Vector2(best_a.x * Mathf.Rad2Deg, best_r.x);
     }
+
+    Vector3 PID_Force(Vector3 targetVel)
+    {
+        float dt = Time.fixedDeltaTime;
+
+        if(dt == 0) return Vector3.zero;
+
+        Vector3 error = targetVel - rb.linearVelocity;
+
+        integral[0] += error * dt;
+        //integral = Vector3.ClampMagnitude(integral, 10f);
+
+        Vector3 derivative = (error - prevError[0]) / dt;
+        //derivative = Vector3.ClampMagnitude(derivative, 100f);
+        prevError[0] = error;
+        
+        Vector3 accel_required = kp[0] * error + ki[0] * integral[0] + kd[0] * derivative;
+
+        return Vector3.ClampMagnitude(accel_required * sprungMass, sprungMass * g);
+    }
+
+    Vector3 PID_Torque(Vector3 targetVel)
+    {
+        float dt = Time.fixedDeltaTime;
+
+        if(dt == 0) return Vector3.zero;
+
+        Vector3 error = targetVel - rb.angularVelocity;
+
+        integral[1] += error * dt;
+        //integral = Vector3.ClampMagnitude(integral, 10f);
+
+        Vector3 derivative = (error - prevError[1]) / dt;
+        //derivative = Vector3.ClampMagnitude(derivative, 100f);
+        prevError[1] = error;
+        
+        Vector3 accel_required = kp[1] * error + ki[1] * integral[1] + kd[1] * derivative;
+
+        return Vector3.ClampMagnitude(accel_required, sprungMass * g);
+    }
+
 }

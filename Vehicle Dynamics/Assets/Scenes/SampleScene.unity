@@ -955,6 +955,7 @@ MonoBehaviour:
   tire_k: 90000
   tire_damp: 200
   rolling_resistance: 0.01
+  relaxation_l: 0.1
   surfaces:
   - name: Dry tarmac
     B: 10
@@ -984,7 +985,8 @@ MonoBehaviour:
   C_coeff: 1.25
   surfaceNr: 0
   nrOfTireRays: 10
-  contactForceDamp: 0.2
+  contactForceDamp: 2
+  transition_spd: 1
   clearance: 0.1
   wheelMass: 5
   fq:
@@ -1013,6 +1015,15 @@ MonoBehaviour:
   floor: {fileID: 53340569}
   playerInput: {fileID: 588978144}
   gear: 0
+  kp:
+  - 12
+  - 6
+  ki:
+  - 0.5
+  - 1
+  kd:
+  - 3
+  - 0.8
 --- !u!114 &588978144
 MonoBehaviour:
   m_ObjectHideFlags: 0
