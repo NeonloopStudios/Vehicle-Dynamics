@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SocialPlatforms;
 
 [System.Serializable]
 public class Surface
@@ -64,6 +65,7 @@ public class VehicleDynamics : MonoBehaviour
     public bool is_EV;
     public float shaftpower; //in kW
     public float rated_rpm; //the rated rpm of the electric motor; leave blank for ICE
+    public float redline_rpm; //for ICE in rpm; leave blank for EV
     public float engine_inertia;
     public float finalDrive;
     public float reverseRatio; //in addition to final drive
@@ -101,8 +103,10 @@ public class VehicleDynamics : MonoBehaviour
     int[] ctrVel_sign = new int[4];
     float[] ARB_k = new float[2]; //front and rear ARB stiffness in N/m
     Vector3 localVel = Vector3.zero;
-    Vector3 prevVel = Vector3.zero;
-    Vector3 localAccel = Vector3.zero; //braking is negative in z
+    Vector3 prevLocalVel = Vector3.zero;
+    Vector3 linearAccel = Vector3.zero; //braking is negative in z, in local coordinates
+    Vector3 prevGlobalVel = Vector3.zero;
+    Vector3 trueAccel = Vector3.zero; //braking is negative in z
     float[] damp_c = new float[2]; //damping rate in compression, in N/(m/s)
     float[] damp_r = new float[2]; //damping rate in rebound, in N/(m/s)
     float[] slipAngle = new float[4]; //in deg
@@ -117,6 +121,7 @@ public class VehicleDynamics : MonoBehaviour
     public int gear; //-1 for reverse, 0 for neutral
     float[] engineSpeed = new float[4]; //not true engine speed
     int not_stat;
+    float scaling; //for the finite grip circle
 
     //PID Force
     [Header("PID Force")]
@@ -158,7 +163,8 @@ public class VehicleDynamics : MonoBehaviour
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
 
-        //Debug.Log(OptimalSlip(0));
+        Debug.Log(localVel.magnitude * 3.6f + " km/h   " + trueAccel.magnitude / g + " g");
+        //Debug.Log(OptimalSlip(surfaceNr));
     }
 
     void OnValidate()
@@ -300,10 +306,12 @@ public class VehicleDynamics : MonoBehaviour
     {
         //Local velocity and acceleration
         localVel = transform.InverseTransformDirection(rb.linearVelocity);
-        localAccel = (localVel - prevVel) / Time.fixedDeltaTime;
-        prevVel = localVel;
+        linearAccel = Vector3.Lerp(linearAccel, (localVel - prevLocalVel) / Time.fixedDeltaTime, 0.03f);
+        prevLocalVel = localVel;
 
-        //Debug.Log(localVel + "   " + localAccel);
+        //Local angular acceleration
+        trueAccel = Vector3.Lerp(trueAccel, (rb.linearVelocity - prevGlobalVel) / Time.fixedDeltaTime, 0.03f);
+        prevGlobalVel = rb.linearVelocity;
     }
 
     void UpdateValues()
@@ -329,7 +337,7 @@ public class VehicleDynamics : MonoBehaviour
         float springForce = (restPos[axle] - tirePos[i]) * wheelRate[axle];
 
         //Get anti-dive/lift force (essentially make the springs appear stiffer in dive/lift)
-        float transferredWeight = (sprungMass * localAccel.z * COG.y) / wheelbase;
+        float transferredWeight = (sprungMass * linearAccel.z * COG.y) / wheelbase;
         float antiForce = (i<2) ? antiDive * transferredWeight : -antiLift * transferredWeight;
 
         //Get ARB force
@@ -397,44 +405,32 @@ public class VehicleDynamics : MonoBehaviour
         Surface sf = surfaces[surfaceNr];
         float B_rad = sf.B / Mathf.Deg2Rad;
 
-        float f_lat = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(B_rad * slipAngle[i] - sf.E * (B_rad * slipAngle[i] - Mathf.Atan(B_rad * slipAngle[i])))); //in X direction
-        float f_long = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * C_coeff * Mathf.Atan(sf.B * slipRatio[i] - sf.E * (sf.B * slipRatio[i] - Mathf.Atan(sf.B * slipRatio[i])))); //in Z direction
-        //Vector2 f_pacejka = new Vector2(f_lat, f_long);
+        float f_lat = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * slipAngle[i] - sf.E * (sf.B * slipAngle[i] - Mathf.Atan(sf.B * slipAngle[i])))); //in X direction
+        float f_long = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * slipRatio[i] - sf.E * (sf.B * slipRatio[i] - Mathf.Atan(sf.B * slipRatio[i])))); //in Z direction
+        
+        float f_max = Mathf.Abs(force.y) * sf.D;
+        float f_combined = Mathf.Sqrt(Mathf.Pow(f_lat, 2) + Mathf.Pow(f_long, 2));
+        if(f_combined > f_max)
+        {
+            scaling = Mathf.Lerp(scaling, f_max / f_combined, 0.01f);
+            f_lat = scaling * f_lat;
+            f_long = scaling * f_long;
+        }
 
         if(ctrVel[i].magnitude > 0.1f || WheelTorque(i) > 0.1f)
         {
             force += new Vector3(f_lat, 0f, f_long);
             not_stat += 1;
+            //Debug.Log(i + " not stat");
         }
         else
         {
             wheelSpeed[i] = 0;
+            //Debug.Log(i + " stat");
         }
 
-        //Transient Relaxation Length
-        // float vel_long = Vector3.Dot(ctrVel[i], tireFwd[i]) / tireFwd[i].magnitude;
-        // if(vel_long < 0.1f) vel_long = 0;
-        // float dist = vel_long * Time.fixedDeltaTime;
-        // Vector2 prevForce = new Vector2(contactForce[i].x, contactForce[i].z);
-        // Vector2 rawForce = new Vector2(f_lat, f_long);
-        // Vector2 dynamicForce = prevForce + (dist / (dist + relaxation_l)) * (rawForce - prevForce);
-        
-        // force += new Vector3(dynamicForce.x, 0f, dynamicForce.y);
-
-        Vector3 tireRight = -Vector3.Cross(tireFwd[i], transform.up);
-
-        //Low Speed Damping
-        // float C_low = sf.C / transition_spd;
-        // float v_long = Vector3.Dot(ctrVel[i], tireFwd[i]) * ctrVel_sign[i] / tireFwd[i].magnitude;
-        // float v_lat = Vector3.Dot(ctrVel[i], tireRight) / tireRight.magnitude;
-        // float v_slip = wheelSpeed[i] * tireDiam * 0.5f - v_long;
-        // Vector2 f_damp = new Vector2(-C_low * v_lat, -C_low * v_slip);
-        // float blend = Mathf.Clamp01(Mathf.Abs(v_long) / transition_spd);
-        // Vector2 final_f = (1-blend) * f_damp + f_pacejka;
-
-        // force += new Vector3(final_f.x, 0f, final_f.y);
-
         //Add tire lateral and longitudinal forces to vehicle
+        Vector3 tireRight = -Vector3.Cross(tireFwd[i], transform.up);
         rb.AddForceAtPosition(force.x * tireRight + force.z * tireFwd[i], origin - transform.up * tireDiam * 0.5f);
         
         return force;
@@ -561,16 +557,24 @@ public class VehicleDynamics : MonoBehaviour
         float vel_ang = 0;
         float accel_ang = 0;
 
+        //Rolling Resistance
         float resistance = rolling_resistance * contactForce[i].y * ctrVel_sign[i];
         if (ctrVel[i].magnitude < 1) resistance = resistance * ctrVel[i].magnitude;
         
+        //Find torque
         float torque = WheelTorque(i) - (contactForce[i].z * tireDiam * 0.5f) - (resistance * tireDiam * 0.5f); //positive so that the force at the contact point is acting back (to z-)
         float inertia = 0.5f * wheelMass * Mathf.Pow(tireDiam/2, 2);
-
         if(float.IsNaN(torque)) torque = 0;
 
+        //Integrate
         accel_ang = torque / (inertia + engine_inertia);
         vel_ang = prev_vel_ang[i] + accel_ang * Time.fixedDeltaTime;
+
+        //Limit speed to rated rpm / redline
+        float spin_limit = (is_EV) ? rated_rpm / finalDrive : redline_rpm / (finalDrive * gearRatio[gearRatio.Length-1]);
+        spin_limit *= 2 * Mathf.PI / 60;
+        vel_ang = Mathf.Clamp(vel_ang, -spin_limit, spin_limit);
+
         prev_vel_ang[i] = vel_ang;
 
         if(ctrVel[i].magnitude < 0.1f) vel_ang = vel_ang * ctrVel[i].magnitude;
@@ -593,6 +597,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             angle = angle * ctrVel[i].magnitude;
         }
+        //if(i==0) Debug.Log(slipAngle[i]);
 
         if(float.IsNaN(angle)) return 0;
 
@@ -604,6 +609,7 @@ public class VehicleDynamics : MonoBehaviour
         float ratio = 0;
 
         wheelSpeed[i] = WheelSpeed(i);
+    
         if(Vector3.Angle(tireFwd[i], ctrVel[i]) > 90){
             ctrVel_sign[i] = -1;
         }
@@ -694,22 +700,25 @@ public class VehicleDynamics : MonoBehaviour
     {
         Vector2 best_a = Vector2.zero; //first the angle, then the max value
         Vector2 best_r = Vector2.zero;
-        for(int i=0; i<500; i++)
+        for(int i=0; i<400; i++)
         {
             Surface sf = surfaces[surface];
             float B_rad = sf.B / Mathf.Deg2Rad;
+
+            float ang = (i/10f) * Mathf.Deg2Rad;
+            float rat = i/100f;
             
-            float f_ang = sf.D * Mathf.Sin(sf.C * Mathf.Atan(B_rad * (i/10) - sf.E * (B_rad * (i/10) - Mathf.Atan(B_rad * (i/10))))); //in X direction
-            float f_rat = sf.D * Mathf.Sin(sf.C * C_coeff * Mathf.Atan(sf.B * (i/100) - sf.E * (sf.B * (i/100) - Mathf.Atan(sf.B * (i/100))))); //in Z direction
+            float f_ang = sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * ang - sf.E * (sf.B * ang - Mathf.Atan(sf.B * ang)))); //in X direction
+            float f_rat = sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * rat - sf.E * (sf.B * rat - Mathf.Atan(sf.B * rat)))); //in Z direction
         
             if(f_ang > best_a.y)
             {
-                best_a.x = i/10;
+                best_a.x = ang;
                 best_a.y = f_ang;
             }
             if(f_rat > best_r.y)
             {
-                best_r.x = i/100;
+                best_r.x = rat;
                 best_r.y = f_rat;
             }
         }

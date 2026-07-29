@@ -971,7 +971,7 @@ MonoBehaviour:
     B: 8
     C: 1.5
     D: 0.7
-    E: 0
+    E: 0.85
   - name: Snow
     B: 5
     C: 2
@@ -1000,6 +1000,7 @@ MonoBehaviour:
   is_EV: 1
   shaftpower: 20
   rated_rpm: 1900
+  redline_rpm: 0
   engine_inertia: 0.1
   finalDrive: 1
   reverseRatio: -1
@@ -1016,13 +1017,13 @@ MonoBehaviour:
   playerInput: {fileID: 588978144}
   gear: 0
   kp:
-  - 12
+  - 10
   - 6
   ki:
-  - 0.5
+  - 2.5
   - 1
   kd:
-  - 3
+  - 6
   - 0.8
 --- !u!114 &588978144
 MonoBehaviour:
