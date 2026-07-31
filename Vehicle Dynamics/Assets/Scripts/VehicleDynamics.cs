@@ -1,4 +1,6 @@
 using System.Threading.Tasks;
+using Unity.Mathematics;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SocialPlatforms;
@@ -27,8 +29,10 @@ public class VehicleDynamics : MonoBehaviour
 
     [Header("Universal")]
     public float g; //gravitational acceleration
+    public float ToKph; //from m/s to km/h
     public bool keyboardInput;
     public AnimationCurve sensitivity;
+    public AnimationCurve sensitivity_trigger;
 
     [Header("Chassis & Mass")]
     public float wheelbase; //in m
@@ -165,7 +169,7 @@ public class VehicleDynamics : MonoBehaviour
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
 
-        Debug.Log(localVel.magnitude * 3.6f + " km/h   " + trueAccel.magnitude / g + " g");
+        Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + "   s: " + steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr));
     }
 
@@ -692,8 +696,8 @@ public class VehicleDynamics : MonoBehaviour
             
             float steer_raw = Steer.ReadValue<float>();
             steerAngle = sensitivity.Evaluate(Mathf.Abs(steer_raw)) * Mathf.Sign(steer_raw) * maxAng;
-            throttle = Accel.ReadValue<float>();
-            brake = Brake.ReadValue<float>();
+            throttle = sensitivity_trigger.Evaluate(Accel.ReadValue<float>());
+            brake = sensitivity_trigger.Evaluate(Brake.ReadValue<float>());
         }
 
         //Debug.Log("S: " + steerAngle + "   " + localVel.magnitude * 3.6f + " km/h   " + localAccel.magnitude / g + " g");
@@ -771,5 +775,4 @@ public class VehicleDynamics : MonoBehaviour
 
         return Vector3.ClampMagnitude(accel_required, sprungMass * g);
     }
-
 }
