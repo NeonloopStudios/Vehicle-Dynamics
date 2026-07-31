@@ -23,7 +23,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 9374
+  controlID: 9704
   draggingID: 0
 --- !u!114 &2
 MonoBehaviour:
@@ -152,7 +152,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 9375
+  controlID: 9705
   draggingID: 0
 --- !u!114 &4
 MonoBehaviour:
@@ -178,7 +178,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 112}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 9376
+  controlID: 9706
   draggingID: 0
 --- !u!114 &5
 MonoBehaviour:
@@ -204,7 +204,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 9377
+  controlID: 9707
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -278,7 +278,6 @@ MonoBehaviour:
         m_Data: 0
       m_ExpandedIDs:
       - m_Data: -1336
-      - m_Data: 46764
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -323,8 +322,8 @@ MonoBehaviour:
     y: 0
     width: 964
     height: 664.6667
-  m_MinSize: {x: 52, y: 76}
-  m_MaxSize: {x: 4002, y: 4026}
+  m_MinSize: {x: 50, y: 50}
+  m_MaxSize: {x: 4000, y: 4000}
   m_ActualView: {fileID: 2}
   m_Panes:
   - {fileID: 9}
@@ -978,7 +977,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - Assets/Materials/Gridbox Prototype Materials/Materials/URP
+    - Assets
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -988,7 +987,7 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets/Materials/Gridbox Prototype Materials/Materials/URP
+  - Assets
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
@@ -997,9 +996,9 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 71.33331}
     m_SelectedIDs:
-    - m_Data: 47296
+    - m_Data: 46940
     m_LastClickedID:
-      m_Data: 47296
+      m_Data: 46940
     m_ExpandedIDs:
     - m_Data: 0
     - m_Data: 46940
@@ -1070,9 +1069,10 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
   m_ListAreaState:
-    m_SelectedInstanceIDs: []
-    m_LastClickedInstanceID: 0
-    m_HadKeyboardFocusLastEvent: 0
+    m_SelectedInstanceIDs:
+    - m_Data: 712
+    m_LastClickedInstanceID: 712
+    m_HadKeyboardFocusLastEvent: 1
     m_ExpandedInstanceIDs: []
     m_RenameOverlay:
       m_UserAcceptedRename: 0
@@ -1160,8 +1160,8 @@ MonoBehaviour:
     y: 0
     width: 428.66663
     height: 920
-  m_MinSize: {x: 275, y: 50}
-  m_MaxSize: {x: 4000, y: 4000}
+  m_MinSize: {x: 276, y: 76}
+  m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 14}
   m_Panes:
   - {fileID: 14}

@@ -28,6 +28,7 @@ public class VehicleDynamics : MonoBehaviour
     [Header("Universal")]
     public float g; //gravitational acceleration
     public bool keyboardInput;
+    public AnimationCurve sensitivity;
 
     [Header("Chassis & Mass")]
     public float wheelbase; //in m
@@ -36,20 +37,17 @@ public class VehicleDynamics : MonoBehaviour
     public Vector3 COG;
     public float maxSteerAngle; //deg
     public float steerSpeed; //deg per second, for keyboard input
-    public float steerSpeedNerf; //removed deg per second (from steerSpeed) per m/s of car speed
+    public float steerSpeedNerf; //removed deg per second as car speed increases, up to a limit
+    public float steerMaxNerf; //removed deg of max steer angle as car speed increases, up to a limit
 
     [Header("Tire")]
     public float tireDiam;
     public float tire_k; //the radial stiffness of the tire in N/m
     public float tire_damp; //the damping coefficient of the tire in N/(m/s)
     public float rolling_resistance;
-    public float relaxation_l;
     public Surface[] surfaces;
-    public float C_coeff; //multiplied with the C for the lateral force to get the longitudinal force
     public int surfaceNr;
     public float nrOfTireRays;
-    public float contactForceDamp;
-    public float transition_spd; //for low speed damping
     
     [Header("Suspension")]
     public float clearance; //at static loaded conditions, in m
@@ -67,9 +65,9 @@ public class VehicleDynamics : MonoBehaviour
     public float rated_rpm; //the rated rpm of the electric motor; leave blank for ICE
     public float redline_rpm; //for ICE in rpm; leave blank for EV
     public float engine_inertia;
-    public float finalDrive;
-    public float reverseRatio; //in addition to final drive
-    public float[] gearRatio; //value with index zero doesn't matter as it correlates with neutral
+    public float finalDrive; //for each turn of the wheels how many times does the gearbox shaft turn
+    public float reverseRatio;
+    public float[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the engine how many times does the gearbox shaft turn
     public driveType drive;
     public float brakeTarget_g; //maximum braking g-force
     public float brakeBias_f; //fraction
@@ -95,8 +93,6 @@ public class VehicleDynamics : MonoBehaviour
     float[] tireVel = new float[4]; //current tire vertical velocities
     float[] tireForce = new float[4]; //current vertical force on the tire
     Vector3[] contactForce = new Vector3[4]; //the contact force between the tire and the ground
-    Vector3[] prevContactForce = new Vector3[4];
-    float[] contactForceVel = new float[4];
     Vector3[] tireFwd = new Vector3[4]; //current forward direction of the tire, in world coordinates
     Vector3[] prevCtrPos = new Vector3[4]; //previous world position of the tire center
     Vector3[] ctrVel = new Vector3[4]; //world velocity of the tire center
@@ -136,12 +132,18 @@ public class VehicleDynamics : MonoBehaviour
     InputAction S;
     InputAction A;
     InputAction D;
+    InputAction Steer;
+    InputAction Accel;
+    InputAction Brake;
 
     void Awake(){
         W = playerInput.actions.FindAction("W");
         S = playerInput.actions.FindAction("S");
         A = playerInput.actions.FindAction("A");
         D = playerInput.actions.FindAction("D");
+        Steer = playerInput.actions.FindAction("Steer");
+        Accel = playerInput.actions.FindAction("Accel");
+        Brake = playerInput.actions.FindAction("Brake");
     }
 
     void Start()
@@ -403,7 +405,6 @@ public class VehicleDynamics : MonoBehaviour
 
         //Grip Force
         Surface sf = surfaces[surfaceNr];
-        float B_rad = sf.B / Mathf.Deg2Rad;
 
         float f_lat = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * slipAngle[i] - sf.E * (sf.B * slipAngle[i] - Mathf.Atan(sf.B * slipAngle[i])))); //in X direction
         float f_long = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * slipRatio[i] - sf.E * (sf.B * slipRatio[i] - Mathf.Atan(sf.B * slipRatio[i])))); //in Z direction
@@ -463,11 +464,11 @@ public class VehicleDynamics : MonoBehaviour
 
             if(gear == -1)
             {
-                eng_spd = shaft_spd * reverseRatio;
+                eng_spd = shaft_spd / reverseRatio;
             }
             else if(gear != 0 && gear < gearRatio.Length)
             {
-                eng_spd = shaft_spd * gearRatio[gear];
+                eng_spd = shaft_spd / gearRatio[gear];
             }
             else if(gear == 0)
             {
@@ -686,7 +687,13 @@ public class VehicleDynamics : MonoBehaviour
         }
         else
         {
+            float maxAng = maxSteerAngle - steerMaxNerf * Mathf.Pow(localVel.magnitude, 0.55f);
+            maxAng = Mathf.Clamp(maxAng, OptimalSlip(surfaceNr).x, maxSteerAngle);
             
+            float steer_raw = Steer.ReadValue<float>();
+            steerAngle = sensitivity.Evaluate(Mathf.Abs(steer_raw)) * Mathf.Sign(steer_raw) * maxAng;
+            throttle = Accel.ReadValue<float>();
+            brake = Brake.ReadValue<float>();
         }
 
         //Debug.Log("S: " + steerAngle + "   " + localVel.magnitude * 3.6f + " km/h   " + localAccel.magnitude / g + " g");
@@ -703,7 +710,6 @@ public class VehicleDynamics : MonoBehaviour
         for(int i=0; i<400; i++)
         {
             Surface sf = surfaces[surface];
-            float B_rad = sf.B / Mathf.Deg2Rad;
 
             float ang = (i/10f) * Mathf.Deg2Rad;
             float rat = i/100f;

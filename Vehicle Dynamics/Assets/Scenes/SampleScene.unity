@@ -943,7 +943,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   g: 9.80665
-  keyboardInput: 1
+  keyboardInput: 0
+  sensitivity:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 2.5357184
+      outSlope: 2.5357184
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.044444382
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   wheelbase: 1.5
   trackwidth: 1.42
   sprungMass: 200
@@ -951,11 +975,11 @@ MonoBehaviour:
   maxSteerAngle: 40
   steerSpeed: 50
   steerSpeedNerf: 1
+  steerMaxNerf: 3
   tireDiam: 0.25
   tire_k: 90000
   tire_damp: 200
   rolling_resistance: 0.01
-  relaxation_l: 0.1
   surfaces:
   - name: Dry tarmac
     B: 10
@@ -982,11 +1006,8 @@ MonoBehaviour:
     C: 2
     D: 0.1
     E: 1
-  C_coeff: 1.25
   surfaceNr: 0
   nrOfTireRays: 10
-  contactForceDamp: 2
-  transition_spd: 1
   clearance: 0.1
   wheelMass: 5
   fq:
@@ -1006,7 +1027,7 @@ MonoBehaviour:
   reverseRatio: -1
   gearRatio: []
   drive: 1
-  brakeTarget_g: 1
+  brakeTarget_g: 1.5
   brakeBias_f: 0.68
   rb: {fileID: 588978141}
   col: {fileID: 588978142}
