@@ -1056,6 +1056,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   g: 9.80665
   ToKph: 3.6
+  airDensity: 1.225
   keyboardInput: 0
   sensitivity:
     serializedVersion: 2
@@ -1156,16 +1157,50 @@ MonoBehaviour:
   ratioDamp_c: 0.45
   ratioDamp_r: 0.75
   is_EV: 1
-  shaftpower: 20
-  rated_rpm: 1900
-  redline_rpm: 0
-  engine_inertia: 0.1
+  shaftpower: 25
+  rated_rpm: 2000
+  PowerCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 2
+      outSlope: 2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.9
+      inSlope: -1.0043292
+      outSlope: -1.0043292
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.09166664
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  redline_rpm: 7000
+  idle_rpm: 950
+  engine_inertia: 0.05
+  engine_friction: 0.4
   finalDrive: 1
-  reverseRatio: -1
-  gearRatio: []
+  reverseRatio: -2
+  gearRatio:
+  - 0
+  - 6
+  - 3.7
+  - 2.2
   drive: 1
+  lockDifferential: 0
   brakeTarget_g: 1.2
   brakeBias_f: 0.68
+  cl: -1.5
+  cd: 0.3
+  frontalAreaOverride: 0
   rb: {fileID: 588978141}
   col: {fileID: 588978142}
   cogShow: {fileID: 496303948}
@@ -1173,7 +1208,6 @@ MonoBehaviour:
   raShow: {fileID: 644167486}
   floor: {fileID: 53340569}
   playerInput: {fileID: 588978144}
-  gear: 0
   kp:
   - 10
   - 6
@@ -1637,6 +1671,10 @@ PrefabInstance:
     - target: {fileID: 329471944235693354, guid: 784c8fc1a24799844a30a005465ee0ef, type: 3}
       propertyPath: m_Name
       value: 'Karting_Club_Lider__Outdoor_Race_Track_[Ready]'
+      objectReference: {fileID: 0}
+    - target: {fileID: 329471944235693354, guid: 784c8fc1a24799844a30a005465ee0ef, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 934987732698314177, guid: 784c8fc1a24799844a30a005465ee0ef, type: 3}
       propertyPath: m_IsActive

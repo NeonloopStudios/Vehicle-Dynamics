@@ -19,7 +19,7 @@ MonoBehaviour:
     width: 1706.6667
     height: 976
   m_ShowMode: 4
-  m_Title: Scene
+  m_Title: Game
   m_RootView: {fileID: 2}
   m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
@@ -118,7 +118,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 74206
+  controlID: 17340
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -144,7 +144,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 74207
+  controlID: 17341
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -170,7 +170,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 112}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 74208
+  controlID: 17342
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -196,7 +196,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 74209
+  controlID: 17343
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -234,7 +234,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 1
   m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: SceneView
+  m_Name: GameView
   m_EditorClassIdentifier: 
   m_Children: []
   m_Position:
@@ -243,14 +243,14 @@ MonoBehaviour:
     y: 0
     width: 964
     height: 664.6667
-  m_MinSize: {x: 202, y: 226}
+  m_MinSize: {x: 52, y: 76}
   m_MaxSize: {x: 4002, y: 4026}
-  m_ActualView: {fileID: 16}
+  m_ActualView: {fileID: 14}
   m_Panes:
   - {fileID: 16}
   - {fileID: 14}
-  m_Selected: 0
-  m_LastSelected: 1
+  m_Selected: 1
+  m_LastSelected: 0
 --- !u!114 &11
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -261,7 +261,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 1
   m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: ProjectBrowser
+  m_Name: ConsoleWindow
   m_EditorClassIdentifier: 
   m_Children: []
   m_Position:
@@ -270,14 +270,14 @@ MonoBehaviour:
     y: 664.6667
     width: 1278
     height: 255.33331
-  m_MinSize: {x: 231, y: 276}
-  m_MaxSize: {x: 10001, y: 10026}
-  m_ActualView: {fileID: 17}
+  m_MinSize: {x: 101, y: 126}
+  m_MaxSize: {x: 4001, y: 4026}
+  m_ActualView: {fileID: 18}
   m_Panes:
   - {fileID: 17}
   - {fileID: 18}
-  m_Selected: 0
-  m_LastSelected: 1
+  m_Selected: 1
+  m_LastSelected: 0
 --- !u!114 &12
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -591,8 +591,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "Game\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 315
-    y: 24
+    x: 314
+    y: 78.66667
     width: 962
     height: 638.6667
   m_SerializedDataModeController:
@@ -641,7 +641,7 @@ MonoBehaviour:
     m_HSlider: 0
     m_VSlider: 0
     m_IgnoreScrollWheelUntilClicked: 0
-    m_EnableMouseInput: 0
+    m_EnableMouseInput: 1
     m_EnableSliderZoomHorizontal: 0
     m_EnableSliderZoomVertical: 0
     m_UniformScale: 1
@@ -718,77 +718,8 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -883628
-      - m_Data: -883282
-      - m_Data: -863612
-      - m_Data: -189386
-      - m_Data: -189382
-      - m_Data: -187742
-      - m_Data: -187738
-      - m_Data: -185066
-      - m_Data: -185054
-      - m_Data: -185042
-      - m_Data: -185030
-      - m_Data: -185018
-      - m_Data: -184994
-      - m_Data: -184982
-      - m_Data: -184970
-      - m_Data: -184958
-      - m_Data: -184946
-      - m_Data: -184934
-      - m_Data: -184922
-      - m_Data: -184910
-      - m_Data: -184898
-      - m_Data: -184894
-      - m_Data: -184690
-      - m_Data: -184678
-      - m_Data: -184666
-      - m_Data: -184618
-      - m_Data: -183802
-      - m_Data: -183790
-      - m_Data: -183654
-      - m_Data: -181410
-      - m_Data: -179710
-      - m_Data: -179682
-      - m_Data: -179522
-      - m_Data: -174398
-      - m_Data: -174386
-      - m_Data: -173530
-      - m_Data: -173274
-      - m_Data: -173270
-      - m_Data: -173234
-      - m_Data: -173114
-      - m_Data: -173110
-      - m_Data: -173106
-      - m_Data: -172598
-      - m_Data: -172594
-      - m_Data: -172554
-      - m_Data: -172542
-      - m_Data: -172446
-      - m_Data: -172422
-      - m_Data: -172346
-      - m_Data: -171838
-      - m_Data: -171834
-      - m_Data: -171822
-      - m_Data: -171802
-      - m_Data: -171782
-      - m_Data: -171778
-      - m_Data: -171550
-      - m_Data: -171546
-      - m_Data: -171542
       - m_Data: -1336
-      - m_Data: 46734
-      - m_Data: 531520
-      - m_Data: 532030
-      - m_Data: 533758
-      - m_Data: 536144
-      - m_Data: 537220
-      - m_Data: 537280
-      - m_Data: 538376
-      - m_Data: 539390
-      - m_Data: 539912
-      - m_Data: 543088
-      - m_Data: 546948
+      - m_Data: 43612
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1297,9 +1228,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 104.09342, y: 75.79635, z: 1.292658}
+    m_Target: {x: 104.29857, y: 76.034676, z: 1.8451366}
     speed: 2
-    m_Value: {x: 104.09342, y: 75.79635, z: 1.292658}
+    m_Value: {x: 104.29857, y: 76.034676, z: 1.8451366}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1345,9 +1276,9 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.3506894, y: -0.5008957, z: 0.22763802, w: 0.75936055}
+    m_Target: {x: 0.28628886, y: -0.26036578, z: 0.07770263, w: 0.92007583}
     speed: 2
-    m_Value: {x: -0.3506894, y: 0.5008957, z: -0.22763802, w: -0.75936055}
+    m_Value: {x: -0.28628886, y: 0.26036578, z: -0.07770263, w: -0.92007583}
   m_Size:
     m_Target: 0.61625516
     speed: 2
@@ -1434,7 +1365,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - 'Assets/Import/Karting_Club_Lider__Outdoor_Race_Track_[Ready]'
+    - Assets
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1444,7 +1375,7 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - 'Assets/Import/Karting_Club_Lider__Outdoor_Race_Track_[Ready]'
+  - Assets
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
@@ -1453,15 +1384,15 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 71.33331}
     m_SelectedIDs:
-    - m_Data: 55166
+    - m_Data: 62884
     m_LastClickedID:
-      m_Data: 55166
+      m_Data: 62884
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 46940
-    - m_Data: 46942
-    - m_Data: 46944
-    - m_Data: 55168
+    - m_Data: 62884
+    - m_Data: 62886
+    - m_Data: 62888
+    - m_Data: 62890
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1496,9 +1427,10 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 46940
-    - m_Data: 46942
-    - m_Data: 46944
+    - m_Data: 62884
+    - m_Data: 62886
+    - m_Data: 62888
+    - m_Data: 62890
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:

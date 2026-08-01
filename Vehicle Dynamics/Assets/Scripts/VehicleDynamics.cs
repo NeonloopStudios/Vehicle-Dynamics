@@ -1,9 +1,7 @@
 using System.Threading.Tasks;
 using Unity.Mathematics;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SocialPlatforms;
 
 [System.Serializable]
 public class Surface
@@ -30,9 +28,11 @@ public class VehicleDynamics : MonoBehaviour
     [Header("Universal")]
     public float g; //gravitational acceleration
     public float ToKph; //from m/s to km/h
+    public float airDensity;
     public bool keyboardInput;
     public AnimationCurve sensitivity;
     public AnimationCurve sensitivity_trigger;
+    float ToRpm = 60 / (2 * Mathf.PI);
 
     [Header("Chassis & Mass")]
     public float wheelbase; //in m
@@ -67,14 +67,23 @@ public class VehicleDynamics : MonoBehaviour
     public bool is_EV;
     public float shaftpower; //in kW
     public float rated_rpm; //the rated rpm of the electric motor; leave blank for ICE
+    public AnimationCurve PowerCurve; //hp by rpm; for ICE
     public float redline_rpm; //for ICE in rpm; leave blank for EV
-    public float engine_inertia;
+    public float idle_rpm;
+    public float engine_inertia; //in SI units
+    public float engine_friction; //as a fraction of the torque at max shaftpower and redline rpm
     public float finalDrive; //for each turn of the wheels how many times does the gearbox shaft turn
     public float reverseRatio;
-    public float[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the engine how many times does the gearbox shaft turn
+    public float[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the gearbox shaft how many times does the engine turn
     public driveType drive;
+    public bool lockDifferential;
     public float brakeTarget_g; //maximum braking g-force
     public float brakeBias_f; //fraction
+
+    [Header("Aerodynamics")]
+    public float cl; //negative for downforce
+    public float cd;
+    public float frontalAreaOverride; //override the normal calculations, in m^2
     
     [Header("References")]
     public Rigidbody rb;
@@ -116,12 +125,15 @@ public class VehicleDynamics : MonoBehaviour
     float[] prev_vel_ang = new float[4]; //the previous angular velocity of each tire
     [Range(0,1)] float throttle;
     [Range(0,1)] float brake;
+    bool handbrake;
     float[] wheelAng = new float[4];
     float brakeBias_r;
-    public int gear; //-1 for reverse, 0 for neutral
-    float[] engineSpeed = new float[4]; //not true engine speed
+    int gear; //-1 for reverse, 0 for neutral
+    float[] engineSpeed = new float[5]; //only value with index 4 is true engine speed
     int not_stat;
     float scaling; //for the finite grip circle
+    int saveGear;
+    bool engineOn = true;
 
     //PID Force
     [Header("PID Force")]
@@ -139,6 +151,9 @@ public class VehicleDynamics : MonoBehaviour
     InputAction Steer;
     InputAction Accel;
     InputAction Brake;
+    InputAction Upshift;
+    InputAction Downshift;
+    InputAction Handbrake;
 
     void Awake(){
         W = playerInput.actions.FindAction("W");
@@ -148,6 +163,9 @@ public class VehicleDynamics : MonoBehaviour
         Steer = playerInput.actions.FindAction("Steer");
         Accel = playerInput.actions.FindAction("Accel");
         Brake = playerInput.actions.FindAction("Brake");
+        Upshift = playerInput.actions.FindAction("Upshift");
+        Downshift = playerInput.actions.FindAction("Downshift");
+        Handbrake = playerInput.actions.FindAction("Handbrake");
     }
 
     void Start()
@@ -169,7 +187,7 @@ public class VehicleDynamics : MonoBehaviour
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
 
-        Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + "   s: " + steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
+        Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr));
     }
 
@@ -228,6 +246,9 @@ public class VehicleDynamics : MonoBehaviour
             prevError[0] = Vector3.zero;
             prevError[1] = Vector3.zero;
         }
+
+        //Add aerodynamic loads
+        rb.AddForce(AeroLoads());
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + WheelTorque(2) + "   " + (contactForce[2].z * tireDiam * 0.5f));
     }
@@ -322,9 +343,33 @@ public class VehicleDynamics : MonoBehaviour
 
     void UpdateValues()
     {
+        //Engine speeds in gear
         for(int i=0; i<4; i++)
         {
             engineSpeed[i] = EngineSpeed(i);
+        }
+        if (!engineOn)
+        {
+            engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 0, 0.05f);
+            if(engineSpeed[4] < 0.02f * idle_rpm / ToRpm) engineSpeed[4] = 0;
+        }
+
+        //Neutral revving
+        if (!is_EV && gear == 0 && engineOn)
+        {
+            float redline_spd = redline_rpm / ToRpm;
+            float eval = engineSpeed[4] / redline_spd;
+            if(engineSpeed[4] < idle_rpm / ToRpm) engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 1.01f * idle_rpm / ToRpm, 0.05f);
+            float rev_tor = throttle * shaftpower * 1000 * PowerCurve.Evaluate(eval) / engineSpeed[4];
+            if(engineSpeed[4] > redline_spd) rev_tor = 0;
+
+            float tor_red = shaftpower * PowerCurve.Evaluate(1) * 1000 / redline_spd;
+            float eng_br = engine_friction * tor_red * eval;
+
+            float torque = rev_tor - eng_br;
+            float accel = torque / engine_inertia;
+
+            engineSpeed[4] = engineSpeed[4] + accel * Time.deltaTime;
         }
     }
 
@@ -422,7 +467,7 @@ public class VehicleDynamics : MonoBehaviour
             f_long = scaling * f_long;
         }
 
-        if(ctrVel[i].magnitude > 0.1f || WheelTorque(i) > 0.1f)
+        if(ctrVel[i].magnitude > 0.5f || Mathf.Abs(WheelTorque(i)) > 1f || (!is_EV && gear != 0))
         {
             force += new Vector3(f_lat, 0f, f_long);
             not_stat += 1;
@@ -468,16 +513,14 @@ public class VehicleDynamics : MonoBehaviour
 
             if(gear == -1)
             {
-                eng_spd = shaft_spd / reverseRatio;
+                eng_spd = shaft_spd * reverseRatio;
             }
             else if(gear != 0 && gear < gearRatio.Length)
             {
-                eng_spd = shaft_spd / gearRatio[gear];
+                eng_spd = shaft_spd * gearRatio[gear];
             }
-            else if(gear == 0)
-            {
-                //add neutral revving
-            }
+
+            if(eng_spd < idle_rpm / ToRpm) eng_spd = idle_rpm / ToRpm;
         }
 
         return eng_spd;
@@ -488,58 +531,118 @@ public class VehicleDynamics : MonoBehaviour
         float dr_tor = 0;
         float br_tor = 0;
 
-        //Driving
+        //DRIVING TORQUE
         float spd = 0;
-        float factor = 1;
+        float factor = 0;
+        int other = 0;
         if(drive == driveType.FWD && i < 2)
         {
             spd = engineSpeed[i];
             factor = 0.5f;
+            if(gear!=0) engineSpeed[4] = (engineSpeed[0] + engineSpeed[1]) / 2;
+
+            other = 0;
+            if(i == 0)
+            {
+                other = 1;
+            }
         }
         else if(drive == driveType.RWD && i > 1)
         {
             spd = engineSpeed[i];
             factor = 0.5f;
+            if(gear!=0) engineSpeed[4] = (engineSpeed[2] + engineSpeed[3]) / 2;
+
+            other = 2;
+            if(i == 2)
+            {
+                other = 3;
+            }
         }
         else if(drive == driveType.EWD)
         {
             spd = engineSpeed[i];
             factor = 0.25f;
+            if(gear!=0) engineSpeed[4] = (engineSpeed[0] + engineSpeed[1] + engineSpeed[2] + engineSpeed[3]) / 4;
+
+            lockDifferential = false;
         }
         else if(drive == driveType.AWD)
         {
             spd = engineSpeed[i];
 
-            float sum = 0;
+            float forceSum = 0;
+            float spdSum = 0;
             for (int j=0; j<4; j++)
             {
-                sum += contactForce[j].y;
+                forceSum += contactForce[j].y;
+                spdSum += engineSpeed[j] * contactForce[j].y;
             }
-            factor = contactForce[i].y / sum;
+            factor = contactForce[i].y / forceSum;
+            if(gear!=0) engineSpeed[4] = spdSum / forceSum;
+
+            lockDifferential = false;
         }
-        if(spd != 0)
+
+        //Lock Differential
+        if (lockDifferential)
         {
-            if (is_EV)
+            if(contactForce[other].y > contactForce[i].y)
             {
-                float rated_spd = rated_rpm * 2 * Mathf.PI / 60;
-                dr_tor = (shaftpower * 1000 / rated_spd) * factor;
-                
-                //Cap angular speed
-                if(spd > 0.9f * rated_spd)
-                {
-                    dr_tor = dr_tor * (spd - rated_spd) / (0.1f * rated_spd);
-                }
-            }
-            else
-            {
-                dr_tor = shaftpower * 1000 / spd;
-                //add redline
+                spd = engineSpeed[other];
+                engineSpeed[i] = engineSpeed[other];
+                engineSpeed[4] = engineSpeed[other];
             }
         }
-        dr_tor = throttle * dr_tor;
+
+        //Apply power
+        if (is_EV && engineOn)
+        {
+            float rated_spd = rated_rpm / ToRpm;
+            dr_tor = (shaftpower * 1000 / rated_spd) * factor;
+                
+            //Cap angular speed
+            if(Mathf.Abs(spd) > 0.9f * rated_spd)
+            {
+                dr_tor = dr_tor * (Mathf.Abs(spd) - rated_spd) / (0.1f * rated_spd);
+            }
+
+            dr_tor = throttle * dr_tor;
+        }
+        else if(engineOn)
+        {
+            float redline_spd = redline_rpm / ToRpm;
+            float eval = spd / redline_spd;
+            dr_tor = (spd==0) ? 0 : shaftpower * 1000 * PowerCurve.Evaluate(eval) * factor / spd;
+            dr_tor *= (gear == -1) ? Mathf.Abs(reverseRatio) : gearRatio[gear];
+
+            //Cap angular speed
+            if(spd > redline_spd || gear == 0)
+            {
+                dr_tor = 0;
+            }
+
+            //Drop clutch when entering into gear
+            if(spd > 1.01f * idle_rpm / ToRpm || throttle > 0.1f)
+            {
+                dr_tor = throttle * dr_tor;
+            }
+            else if(gear != 0)
+            {
+                float des_wheel_spd = (gear == -1) ? spd / (finalDrive * reverseRatio) : spd / (finalDrive * gearRatio[gear]);
+                float t = wheelSpeed[i] / des_wheel_spd;
+                dr_tor = Mathf.Lerp(1, dr_tor, t);
+                dr_tor *= 1 - brake;
+            }
+
+            //Engine Braking
+            float tor_red = shaftpower * PowerCurve.Evaluate(1) * 1000 / redline_spd;
+            float eng_br = engine_friction * tor_red * eval;
+            if(factor != 0) dr_tor -= (dr_tor > eng_br) ? eng_br : 0;
+        }
         if(gear == -1) dr_tor = -dr_tor;
 
-        //Braking
+        //BRAKING TORQUE
         float maxBrakeForce = sprungMass * brakeTarget_g * g;
         float maxBrakeTorque = maxBrakeForce * tireDiam * 0.5f;
         br_tor = brake * maxBrakeTorque;
@@ -552,7 +655,7 @@ public class VehicleDynamics : MonoBehaviour
             br_tor = br_tor * brakeBias_r;
         }
         br_tor = br_tor * Mathf.Sign(wheelSpeed[i]);
-        if(wheelSpeed[i] < 5) br_tor = br_tor * (Mathf.Abs(wheelSpeed[i]) / 5);
+        if(wheelSpeed[i] < 10) br_tor = br_tor * (Mathf.Abs(wheelSpeed[i]) / 10);
 
         return dr_tor - br_tor;
     }
@@ -577,12 +680,14 @@ public class VehicleDynamics : MonoBehaviour
 
         //Limit speed to rated rpm / redline
         float spin_limit = (is_EV) ? rated_rpm / finalDrive : redline_rpm / (finalDrive * gearRatio[gearRatio.Length-1]);
-        spin_limit *= 2 * Mathf.PI / 60;
+        spin_limit *= 1.02f / ToRpm;
         vel_ang = Mathf.Clamp(vel_ang, -spin_limit, spin_limit);
 
         prev_vel_ang[i] = vel_ang;
 
         if(ctrVel[i].magnitude < 0.1f) vel_ang = vel_ang * ctrVel[i].magnitude;
+
+        if(handbrake && i > 1) return 0;
 
         return vel_ang;
     }
@@ -651,7 +756,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void InputControls()
     {
-        //Axis Inputs
+        //AXIS INPUTS
         if (keyboardInput)
         {
             if (W.ReadValue<float>() != 0)
@@ -703,7 +808,30 @@ public class VehicleDynamics : MonoBehaviour
         //Debug.Log("S: " + steerAngle + "   " + localVel.magnitude * 3.6f + " km/h   " + localAccel.magnitude / g + " g");
         //Debug.Log(wheelSpeed[0] + "   " + wheelAng[0]);
 
-        //Regular Inputs, new input system
+        //REGULAR INPUTS, new input system
+        //Upshift & Downshift
+        if ((!is_EV || gear == -1) && Upshift.WasPressedThisFrame() && gear < gearRatio.Length-1 && !handbrake)
+        {
+            gear++;
+        }
+        float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[4] * gearRatio[gear-1] / gearRatio[gear];
+        if ((!is_EV || gear == 0) && Downshift.WasPressedThisFrame() && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && !handbrake)
+        {
+            gear--;
+        }
+
+        //Handbrake
+        if (Handbrake.WasPressedThisFrame())
+        {
+            handbrake = true;
+            saveGear = gear;
+            gear = 0;
+        }
+        if (Handbrake.WasReleasedThisFrame())
+        {
+            handbrake = false;
+            gear = saveGear;
+        }
     }
 
     //Find optimal slip angle and ratio
@@ -774,5 +902,18 @@ public class VehicleDynamics : MonoBehaviour
         Vector3 accel_required = kp[1] * error + ki[1] * integral[1] + kd[1] * derivative;
 
         return Vector3.ClampMagnitude(accel_required, sprungMass * g);
+    }
+
+    Vector3 AeroLoads()
+    {
+        float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : 2 * (COG.y - clearance) * trackwidth * 0.9f;
+        
+        Vector3 drag = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cd * -transform.forward;
+        Vector3 lift = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cl * transform.up;
+
+        //Debug.Log(frontalArea);
+        //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + drag.magnitude.ToString("F1") + " N   " + lift.magnitude.ToString("F1") + " N");
+        
+        return drag + lift;
     }
 }
