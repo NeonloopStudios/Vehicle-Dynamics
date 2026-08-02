@@ -1056,6 +1056,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   g: 9.80665
   ToKph: 3.6
+  ToKw: 0.7457
   airDensity: 1.225
   keyboardInput: 0
   sensitivity:
@@ -1106,6 +1107,8 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  carToLoad: TestCar
+  carName: SuspensionKart
   wheelbase: 1.5
   trackwidth: 1.42
   sprungMass: 200

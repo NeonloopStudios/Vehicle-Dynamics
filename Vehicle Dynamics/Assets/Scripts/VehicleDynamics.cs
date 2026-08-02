@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using Unity.Mathematics;
 using UnityEngine;
@@ -15,26 +17,21 @@ public class Surface
 
 public class VehicleDynamics : MonoBehaviour
 {
-    public enum driveType
-    {
-        FWD, //forward wheel drive
-        RWD, //rear wheel drive
-        EWD, //4 wheel drive (Equal split between axles)
-        AWD //all wheel drive
-    }
-    
     //Coordinates (and their 0 point): Z is forward (mid wheelbase), X is right (centerline), Y is up (road surface, when static loaded)
 
     [Header("Universal")]
     public float g; //gravitational acceleration
     public float ToKph; //from m/s to km/h
+    public float ToKw; //from hp to kW
     public float airDensity;
     public bool keyboardInput;
     public AnimationCurve sensitivity;
     public AnimationCurve sensitivity_trigger;
     float ToRpm = 60 / (2 * Mathf.PI);
+    public string carToLoad;
 
     [Header("Chassis & Mass")]
+    public string carName;
     public float wheelbase; //in m
     public float trackwidth; //in m
     public float sprungMass; //in kg
@@ -78,7 +75,7 @@ public class VehicleDynamics : MonoBehaviour
     public driveType drive;
     public bool lockDifferential;
     public float brakeTarget_g; //maximum braking g-force
-    public float brakeBias_f; //fraction
+    public float brakeBias_f; //front, fraction
 
     [Header("Aerodynamics")]
     public float cl; //negative for downforce
@@ -156,6 +153,8 @@ public class VehicleDynamics : MonoBehaviour
     InputAction Handbrake;
 
     void Awake(){
+        FileHandler.CreateDirectory();
+
         W = playerInput.actions.FindAction("W");
         S = playerInput.actions.FindAction("S");
         A = playerInput.actions.FindAction("A");
@@ -187,7 +186,7 @@ public class VehicleDynamics : MonoBehaviour
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
 
-        Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
+        //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr));
     }
 
@@ -915,5 +914,150 @@ public class VehicleDynamics : MonoBehaviour
         //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + drag.magnitude.ToString("F1") + " N   " + lift.magnitude.ToString("F1") + " N");
         
         return drag + lift;
+    }
+
+    //Saving car
+    void ToCarData()
+    {   
+        CarData data = new CarData();
+        data.carName = carName;
+        int dig = 2;
+
+        //Chassis & Mass
+        data.wheelbase = wheelbase.ToString("F" + dig.ToString());
+        data.trackwidth = trackwidth.ToString("F" + dig.ToString());
+        data.sprungMass = sprungMass.ToString("F" + dig.ToString());
+        data.COG = new string[3];
+        for (int i=0; i<3; i++)
+        {
+            data.COG[i] = COG[i].ToString("F" + dig.ToString());
+        }
+        data.maxSteerAngle = maxSteerAngle.ToString("F" + dig.ToString());
+        data.steerSpeed = steerSpeed.ToString("F" + dig.ToString());
+        data.steerSpeedNerf = steerSpeedNerf.ToString("F" + dig.ToString());
+        data.steerMaxNerf = steerMaxNerf.ToString("F" + dig.ToString());
+
+        //Tire
+        data.tireDiam = tireDiam.ToString("F" + dig.ToString());
+        data.tire_k = tire_k.ToString("F" + dig.ToString());
+        data.tire_damp = tire_damp.ToString("F" + dig.ToString());
+        data.rolling_resistance = rolling_resistance.ToString("F" + dig.ToString());
+
+        //Suspension
+        data.clearance = clearance.ToString("F" + dig.ToString());
+        data.wheelMass = wheelMass.ToString("F" + dig.ToString());
+        data.fq = new string[fq.Length];
+        for (int i=0; i<fq.Length; i++)
+        {
+            data.fq[i] = fq[i].ToString("F" + dig.ToString());
+        }
+        data.rollGradient = rollGradient.ToString("F" + dig.ToString());
+        data.antiDive = antiDive.ToString("F" + dig.ToString());
+        data.antiLift = antiLift.ToString("F" + dig.ToString());
+        data.ratioDamp_c = ratioDamp_c.ToString("F" + dig.ToString());
+        data.ratioDamp_r = ratioDamp_r.ToString("F" + dig.ToString());
+
+        //Engine & Braking
+        data.is_EV = is_EV;
+        data.kw_power = (is_EV) ? shaftpower.ToString("F" + dig.ToString()) : "0";
+        data.rated_rpm = (is_EV) ? rated_rpm.ToString("F" + dig.ToString()) : "0";
+        data.horsepower = (is_EV) ? "0" : (shaftpower / ToKw).ToString("F" + dig.ToString());
+        data.redline_rpm = (is_EV) ? "0" : redline_rpm.ToString("F" + dig.ToString());
+        data.idle_rpm = (is_EV) ? "0" : idle_rpm.ToString("F" + dig.ToString());
+        data.engine_inertia = engine_inertia.ToString("F" + dig.ToString());
+        data.engine_friction = (is_EV) ? "0" : engine_friction.ToString("F" + dig.ToString());
+        data.finalDrive = finalDrive.ToString("F" + dig.ToString());
+        data.reverseRatio = reverseRatio.ToString("F" + dig.ToString());
+        if (!is_EV)
+        {
+            data.gearRatio = new string[gearRatio.Length];
+            for (int i=0; i<gearRatio.Length; i++)
+            {
+                data.gearRatio[i] = gearRatio[i].ToString("F" + dig.ToString());
+            }
+        }
+        data.drive = drive;
+        data.lockDifferential = lockDifferential;
+        data.brakeTarget_g = brakeTarget_g.ToString("F" + dig.ToString());
+        data.brakeBias_f = brakeBias_f.ToString("F" + dig.ToString());
+
+        //Aerodynamics
+        data.cl = cl.ToString("F" + dig.ToString());
+        data.cd = cd.ToString("F" + dig.ToString());
+        data.frontalAreaOverride = frontalAreaOverride.ToString("F" + dig.ToString());
+
+        FileHandler.SaveCar(data);
+    }
+
+    //Loading car
+    void FromCarData(string load_car)
+    {
+        if(carToLoad == null || carToLoad == "") return;
+
+        CarData data = FileHandler.LoadCar(load_car);
+        carName = data.carName;
+
+        //Chassis & Mass
+        wheelbase = float.Parse(data.wheelbase);
+        trackwidth = float.Parse(data.trackwidth);
+        sprungMass = float.Parse(data.sprungMass);
+        for (int i=0; i<3; i++)
+        {
+            COG[i] = float.Parse(data.COG[i]);
+        }
+        maxSteerAngle = float.Parse(data.maxSteerAngle);
+        steerSpeed = float.Parse(data.steerSpeed);
+        steerSpeedNerf = float.Parse(data.steerSpeedNerf);
+        steerMaxNerf = float.Parse(data.steerMaxNerf);
+
+        //Tire
+        tireDiam = float.Parse(data.tireDiam);
+        tire_k = float.Parse(data.tire_k);
+        tire_damp = float.Parse(data.tire_damp);
+        rolling_resistance = float.Parse(data.rolling_resistance);
+
+        //Suspension
+        clearance = float.Parse(data.clearance);
+        wheelMass = float.Parse(data.wheelMass);
+        for (int i=0; i<fq.Length; i++)
+        {
+            fq[i] = float.Parse(data.fq[i]);
+        }
+        rollGradient = float.Parse(data.rollGradient);
+        antiDive = float.Parse(data.antiDive);
+        antiLift = float.Parse(data.antiLift);
+        ratioDamp_c = float.Parse(data.ratioDamp_c);
+        ratioDamp_r = float.Parse(data.ratioDamp_r);
+
+        //Engine & Braking
+        is_EV = data.is_EV;
+        shaftpower = (is_EV) ? float.Parse(data.kw_power) : float.Parse(data.horsepower) * ToKw;
+        rated_rpm = float.Parse(data.rated_rpm);
+        redline_rpm = float.Parse(data.redline_rpm);
+        idle_rpm = float.Parse(data.idle_rpm);
+        engine_inertia = float.Parse(data.engine_inertia);
+        engine_friction = float.Parse(data.engine_friction);
+        finalDrive = float.Parse(data.finalDrive);
+        reverseRatio = float.Parse(data.reverseRatio);
+        for (int i=0; i<gearRatio.Length; i++)
+        {
+            gearRatio[i] = (i < data.gearRatio.Length) ? float.Parse(data.gearRatio[i]) : 0;
+        }
+        drive = data.drive;
+        lockDifferential = data.lockDifferential;
+        brakeTarget_g = float.Parse(data.brakeTarget_g);
+        brakeBias_f = float.Parse(data.brakeBias_f);
+
+        //Aerodynamics
+        cl = float.Parse(data.cl);
+        cd = float.Parse(data.cd);
+        frontalAreaOverride = float.Parse(data.frontalAreaOverride);
+    }
+
+    float RoundSig(float value, int digits)
+    {
+        if(digits < 0) return 0;
+        
+        return float.Parse(value.ToString("F" + digits.ToString()));
     }
 }
