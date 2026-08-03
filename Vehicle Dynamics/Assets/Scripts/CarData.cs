@@ -35,10 +35,11 @@ public class CarData
     public string wheelMass; //tire and upright assembly
     public string[] fq; //first front axle then rear axle; target ride frequencies
     public string rollGradient; //degrees of body roll per lateral G
-    [Range(0,1)] public string antiDive;
-    [Range(0,1)] public string antiLift;
-    [Range(0,1)] public string ratioDamp_c; //compression
-    [Range(0,1)] public string ratioDamp_r; //rebound
+    public string[] extra_ARB;
+    public string antiDive;
+    public string antiLift;
+    public string ratioDamp_c; //compression
+    public string ratioDamp_r; //rebound
 
     //Engine & Braking
     public bool is_EV;
@@ -61,4 +62,6 @@ public class CarData
     public string cl; //negative for downforce
     public string cd;
     public string frontalAreaOverride; //override the normal calculations, in m^2
+    public string aeroBalance_f; //front, fraction
+    public string[] aero_sensitivity;
 }

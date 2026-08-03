@@ -23,6 +23,10 @@
         "1.97"
     ],
     "rollGradient": "0.75",
+    "extra_ARB": [
+        "0.00",
+        "0.00"
+    ],
     "antiDive": "0.43",
     "antiLift": "0.21",
     "ratioDamp_c": "0.45",
@@ -44,5 +48,10 @@
     "brakeBias_f": "0.68",
     "cl": "-1.50",
     "cd": "0.30",
-    "frontalAreaOverride": "0.00"
+    "frontalAreaOverride": "0.00",
+    "aeroBalance_f": "0.40",
+    "aero_sensitivity": [
+        "150.00",
+        "80.00"
+    ]
 }

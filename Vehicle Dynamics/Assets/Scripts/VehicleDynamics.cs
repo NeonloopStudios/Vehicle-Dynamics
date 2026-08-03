@@ -55,6 +55,7 @@ public class VehicleDynamics : MonoBehaviour
     public float wheelMass; //tire and upright assembly
     public float[] fq; //first front axle then rear axle; target ride frequencies
     public float rollGradient; //degrees of body roll per lateral G
+    public float[] extra_ARB; //fraction
     [Range(0,1)] public float antiDive;
     [Range(0,1)] public float antiLift;
     [Range(0,1)] public float ratioDamp_c; //compression
@@ -75,12 +76,14 @@ public class VehicleDynamics : MonoBehaviour
     public driveType drive;
     public bool lockDifferential;
     public float brakeTarget_g; //maximum braking g-force
-    public float brakeBias_f; //front, fraction
+    [Range(0,1)] public float brakeBias_f; //front, fraction
 
     [Header("Aerodynamics")]
     public float cl; //negative for downforce
     public float cd;
     public float frontalAreaOverride; //override the normal calculations, in m^2
+    [Range(0,1)] public float aeroBalance_f; //front, fraction
+    public float[] aero_sensitivity;
     
     [Header("References")]
     public Rigidbody rb;
@@ -125,12 +128,14 @@ public class VehicleDynamics : MonoBehaviour
     bool handbrake;
     float[] wheelAng = new float[4];
     float brakeBias_r;
+    float aeroBalance_r;
     int gear; //-1 for reverse, 0 for neutral
     float[] engineSpeed = new float[5]; //only value with index 4 is true engine speed
     int not_stat;
     float scaling; //for the finite grip circle
     int saveGear;
     bool engineOn = true;
+    Vector2 rideHeight; //first front and then rear
 
     //PID Force
     [Header("PID Force")]
@@ -176,6 +181,8 @@ public class VehicleDynamics : MonoBehaviour
         tirePos[3] = restPos[1];
         for(int i=0; i<4; i++) tireForce[i] = 0;
         for(int i=0; i<4; i++) tireFwd[i] = transform.forward;
+
+        ToCarData();
     }
 
     void Update()
@@ -247,7 +254,10 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Add aerodynamic loads
-        rb.AddForce(AeroLoads());
+        rideHeight.x = (tirePos[0] + tirePos[1]) / 2;
+        rideHeight.y = (tirePos[2] + tirePos[3]) / 2;
+        rb.AddForceAtPosition(AeroLoads(aeroBalance_f, rideHeight.x, 0), transform.TransformPoint(FA));
+        rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + WheelTorque(2) + "   " + (contactForce[2].z * tireDiam * 0.5f));
     }
@@ -313,6 +323,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             ARB_roll_k[i] = ARB_roll_k[2] * (st_roll_k[i] / st_roll_k[2]);
             ARB_k[i] = 2 * ARB_roll_k[i] / Mathf.Pow(trackwidth, 2);
+            ARB_k[i] *= 1 + extra_ARB[i];
         }
 
         //Find damping rate
@@ -324,8 +335,9 @@ public class VehicleDynamics : MonoBehaviour
             damp_r[i] = crt_damp[i] * ratioDamp_r;
         }
 
-        //Brake Bias
+        //Brake Bias and Aero Balance
         brakeBias_r = 1 - brakeBias_f;
+        aeroBalance_r = 1 - aeroBalance_f;
     }
 
     void Instruments()
@@ -903,12 +915,16 @@ public class VehicleDynamics : MonoBehaviour
         return Vector3.ClampMagnitude(accel_required, sprungMass * g);
     }
 
-    Vector3 AeroLoads()
+    Vector3 AeroLoads(float percent, float rideHeight, int axle)
     {
         float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : 2 * (COG.y - clearance) * trackwidth * 0.9f;
+        float opt_pos = tireDiam / 2;
+
+        float cd_axle = percent * cd;
+        float cl_axle = percent * cl * (1 - aero_sensitivity[axle] * Mathf.Pow(rideHeight - opt_pos, 2));
         
-        Vector3 drag = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cd * -transform.forward;
-        Vector3 lift = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cl * transform.up;
+        Vector3 drag = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cd_axle * -transform.forward;
+        Vector3 lift = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cl_axle * transform.up;
 
         //Debug.Log(frontalArea);
         //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + drag.magnitude.ToString("F1") + " N   " + lift.magnitude.ToString("F1") + " N");
@@ -952,6 +968,11 @@ public class VehicleDynamics : MonoBehaviour
             data.fq[i] = fq[i].ToString("F" + dig.ToString());
         }
         data.rollGradient = rollGradient.ToString("F" + dig.ToString());
+        data.extra_ARB = new string[extra_ARB.Length];
+        for (int i=0; i<extra_ARB.Length; i++)
+        {
+            data.extra_ARB[i] = extra_ARB[i].ToString("F" + dig.ToString());
+        }
         data.antiDive = antiDive.ToString("F" + dig.ToString());
         data.antiLift = antiLift.ToString("F" + dig.ToString());
         data.ratioDamp_c = ratioDamp_c.ToString("F" + dig.ToString());
@@ -985,6 +1006,12 @@ public class VehicleDynamics : MonoBehaviour
         data.cl = cl.ToString("F" + dig.ToString());
         data.cd = cd.ToString("F" + dig.ToString());
         data.frontalAreaOverride = frontalAreaOverride.ToString("F" + dig.ToString());
+        data.aeroBalance_f = aeroBalance_f.ToString("F" + dig.ToString());
+        data.aero_sensitivity = new string[aero_sensitivity.Length];
+        for (int i=0; i<aero_sensitivity.Length; i++)
+        {
+            data.aero_sensitivity[i] = aero_sensitivity[i].ToString("F" + dig.ToString());
+        }
 
         FileHandler.SaveCar(data);
     }
@@ -1024,6 +1051,10 @@ public class VehicleDynamics : MonoBehaviour
             fq[i] = float.Parse(data.fq[i]);
         }
         rollGradient = float.Parse(data.rollGradient);
+        for (int i=0; i<extra_ARB.Length; i++)
+        {
+            extra_ARB[i] = float.Parse(data.extra_ARB[i]);
+        }
         antiDive = float.Parse(data.antiDive);
         antiLift = float.Parse(data.antiLift);
         ratioDamp_c = float.Parse(data.ratioDamp_c);
@@ -1052,6 +1083,11 @@ public class VehicleDynamics : MonoBehaviour
         cl = float.Parse(data.cl);
         cd = float.Parse(data.cd);
         frontalAreaOverride = float.Parse(data.frontalAreaOverride);
+        aeroBalance_f = float.Parse(data.aeroBalance_f);
+        for (int i=0; i<aero_sensitivity.Length; i++)
+        {
+            aero_sensitivity[i] = float.Parse(data.aero_sensitivity[i]);
+        }
     }
 
     float RoundSig(float value, int digits)

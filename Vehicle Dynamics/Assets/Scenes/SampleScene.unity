@@ -1107,7 +1107,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  carToLoad: TestCar
+  carToLoad: 
   carName: SuspensionKart
   wheelbase: 1.5
   trackwidth: 1.42
@@ -1155,6 +1155,9 @@ MonoBehaviour:
   - 1.8
   - 1.97
   rollGradient: 0.75
+  extra_ARB:
+  - 0
+  - 0
   antiDive: 0.43
   antiLift: 0.205
   ratioDamp_c: 0.45
@@ -1204,6 +1207,10 @@ MonoBehaviour:
   cl: -1.5
   cd: 0.3
   frontalAreaOverride: 0
+  aeroBalance_f: 0.4
+  aero_sensitivity:
+  - 150
+  - 80
   rb: {fileID: 588978141}
   col: {fileID: 588978142}
   cogShow: {fileID: 496303948}
