@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Unity.Mathematics;
 using UnityEngine;
@@ -84,6 +85,10 @@ public class VehicleDynamics : MonoBehaviour
     public float frontalAreaOverride; //override the normal calculations, in m^2
     [Range(0,1)] public float aeroBalance_f; //front, fraction
     public float[] aero_sensitivity;
+
+    [Header("SFX")]
+    public float sfx_volume;
+    public AnimationCurve tire_audio_sens;
     
     [Header("References")]
     public Rigidbody rb;
@@ -93,6 +98,7 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject raShow;
     public GameObject floor;
     public PlayerInput playerInput;
+    public GameObject[] tireSound;
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -132,7 +138,7 @@ public class VehicleDynamics : MonoBehaviour
     int gear; //-1 for reverse, 0 for neutral
     float[] engineSpeed = new float[5]; //only value with index 4 is true engine speed
     int not_stat;
-    float scaling; //for the finite grip circle
+    float[] gripScaling = new float[4]; //for the finite grip circle
     int saveGear;
     bool engineOn = true;
     Vector2 rideHeight; //first front and then rear
@@ -192,6 +198,9 @@ public class VehicleDynamics : MonoBehaviour
 
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
+
+        //Sound Effects playing
+        SoundEffects();
 
         //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr));
@@ -471,11 +480,11 @@ public class VehicleDynamics : MonoBehaviour
         
         float f_max = Mathf.Abs(force.y) * sf.D;
         float f_combined = Mathf.Sqrt(Mathf.Pow(f_lat, 2) + Mathf.Pow(f_long, 2));
-        if(f_combined > f_max)
+        if(!float.IsNaN(f_max / f_combined)) gripScaling[i] = Mathf.Lerp(gripScaling[i], f_max / f_combined, 0.5f);
+        if(gripScaling[i] < 1)
         {
-            scaling = Mathf.Lerp(scaling, f_max / f_combined, 0.01f);
-            f_lat = scaling * f_lat;
-            f_long = scaling * f_long;
+            f_lat = f_lat * gripScaling[i];
+            f_long = f_long * gripScaling[i];
         }
 
         if(ctrVel[i].magnitude > 0.5f || Mathf.Abs(WheelTorque(i)) > 1f || (!is_EV && gear != 0))
@@ -1095,5 +1104,35 @@ public class VehicleDynamics : MonoBehaviour
         if(digits < 0) return 0;
         
         return float.Parse(value.ToString("F" + digits.ToString()));
+    }
+
+    void SoundEffects()
+    {
+        tireSound[0].transform.localPosition = FA + new Vector3(-trackwidth/2, tirePos[0] - tireDiam/2, 0f);
+        tireSound[1].transform.localPosition = FA + new Vector3(trackwidth/2, tirePos[1] - tireDiam/2, 0f);
+        tireSound[2].transform.localPosition = RA + new Vector3(-trackwidth/2, tirePos[2] - tireDiam/2, 0f);
+        tireSound[3].transform.localPosition = RA + new Vector3(trackwidth/2, tirePos[3] - tireDiam/2, 0f);
+
+        for(int i=0; i<4; i++)
+        {
+            float factor = 1 / gripScaling[i];
+            float vol = 0;
+
+            if(factor > 0.1f && ctrVel[i].magnitude > 1)
+            {
+                if(factor < 1)
+                {
+                    vol = tire_audio_sens.Evaluate(factor);
+                }
+                else
+                {
+                    vol = 1;
+                }
+            }
+            //vol *= Mathf.Clamp01(ctrVel[i].magnitude / 3);
+            tireSound[i].GetComponent<AudioSource>().volume = vol * sfx_volume / 10;
+
+            //Debug.Log(i + "   " + vol + "   " + factor);
+        }
     }
 }
