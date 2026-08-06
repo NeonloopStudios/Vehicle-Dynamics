@@ -303,6 +303,135 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 53340569}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &79447989
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 79447990}
+  - component: {fileID: 79447991}
+  m_Layer: 2
+  m_Name: Wind Sound
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &79447990
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 79447989}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 766713034}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &79447991
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 79447989}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 32cc012564970624bbbd5f20c96f4f6b, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1.1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &176993052
 GameObject:
   m_ObjectHideFlags: 0
@@ -1128,26 +1257,51 @@ MonoBehaviour:
     C: 1.9
     D: 1
     E: 0.97
+    baseVol_tire: 0
+    volMultiplier_tire: 1
+    basePitch_tire: 0.55
+    pitchMultiplier_tire: 0.15
+    tire_noise: {fileID: 8300000, guid: 2ed47e8fb7be79d4e9deb045893f5450, type: 3}
   - name: Wet tarmac
     B: 12
     C: 2.3
     D: 0.82
     E: 1
+    baseVol_tire: 0
+    volMultiplier_tire: 0
+    basePitch_tire: 0
+    pitchMultiplier_tire: 0
+    tire_noise: {fileID: 0}
   - name: Gravel
     B: 8
     C: 1.5
     D: 0.7
     E: 0.85
+    baseVol_tire: 0.7
+    volMultiplier_tire: 1
+    basePitch_tire: 0.7
+    pitchMultiplier_tire: 0.25
+    tire_noise: {fileID: 8300000, guid: 8211faf12df11c3489e591414a225707, type: 3}
   - name: Snow
     B: 5
     C: 2
     D: 0.3
     E: 1
+    baseVol_tire: 0
+    volMultiplier_tire: 0
+    basePitch_tire: 0
+    pitchMultiplier_tire: 0
+    tire_noise: {fileID: 0}
   - name: Ice
     B: 4
     C: 2
     D: 0.1
     E: 1
+    baseVol_tire: 0
+    volMultiplier_tire: 0
+    basePitch_tire: 0
+    pitchMultiplier_tire: 0
+    tire_noise: {fileID: 0}
   surfaceNr: 0
   nrOfTireRays: 10
   clearance: 0.1
@@ -1212,31 +1366,32 @@ MonoBehaviour:
   aero_sensitivity:
   - 150
   - 80
-  sfx_volume: 0.5
+  sfx_volume: 0.3
   tire_audio_sens:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
       time: 0
       value: 0
-      inSlope: 0
-      outSlope: 0
+      inSlope: 0.122647986
+      outSlope: 0.122647986
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
-      outWeight: 0
+      outWeight: 0.2277778
     - serializedVersion: 3
       time: 1
       value: 0.8
-      inSlope: 1.3523815
-      outSlope: 1.3523815
+      inSlope: 1.6228604
+      outSlope: 1.6228604
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.06666666
+      inWeight: 0.055555463
       outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  tire_threshold: 0.35
   rb: {fileID: 588978141}
   col: {fileID: 588978142}
   cogShow: {fileID: 496303948}
@@ -1249,6 +1404,7 @@ MonoBehaviour:
   - {fileID: 1928857580}
   - {fileID: 1928129342}
   - {fileID: 1041865916}
+  windSound: {fileID: 79447991}
   kp:
   - 10
   - 6
@@ -1685,6 +1841,7 @@ Transform:
   - {fileID: 1928857581}
   - {fileID: 1928129343}
   - {fileID: 1041865917}
+  - {fileID: 79447990}
   m_Father: {fileID: 588978140}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &832575517
@@ -1982,8 +2139,8 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 2ed47e8fb7be79d4e9deb045893f5450, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
-  m_Pitch: 0.75
+  m_Volume: 0
+  m_Pitch: 0
   Loop: 1
   Mute: 0
   Spatialize: 0
@@ -2026,7 +2183,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -2557,9 +2714,9 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 2ed47e8fb7be79d4e9deb045893f5450, type: 3}
-  m_PlayOnAwake: 1
-  m_Volume: 1
-  m_Pitch: 0.75
+  m_PlayOnAwake: 0
+  m_Volume: 0
+  m_Pitch: 0
   Loop: 1
   Mute: 0
   Spatialize: 0
@@ -2602,7 +2759,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -2687,8 +2844,8 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 2ed47e8fb7be79d4e9deb045893f5450, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
-  m_Pitch: 0.75
+  m_Volume: 0
+  m_Pitch: 0
   Loop: 1
   Mute: 0
   Spatialize: 0
@@ -2731,7 +2888,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -2816,8 +2973,8 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 2ed47e8fb7be79d4e9deb045893f5450, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
-  m_Pitch: 0.75
+  m_Volume: 0
+  m_Pitch: 0
   Loop: 1
   Mute: 0
   Spatialize: 0
@@ -2860,7 +3017,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0

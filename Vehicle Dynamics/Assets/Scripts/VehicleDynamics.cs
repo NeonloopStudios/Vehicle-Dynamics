@@ -14,6 +14,11 @@ public class Surface
     public float C; //shape; value is for the lateral force, for the longitudinal force it is multiplied by a coeff
     public float D;
     public float E;
+    public float baseVol_tire;
+    public float volMultiplier_tire;
+    public float basePitch_tire;
+    public float pitchMultiplier_tire;
+    public AudioClip tire_noise;
 }
 
 public class VehicleDynamics : MonoBehaviour
@@ -89,6 +94,7 @@ public class VehicleDynamics : MonoBehaviour
     [Header("SFX")]
     public float sfx_volume;
     public AnimationCurve tire_audio_sens;
+    public float tire_threshold;
     
     [Header("References")]
     public Rigidbody rb;
@@ -99,6 +105,7 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject floor;
     public PlayerInput playerInput;
     public GameObject[] tireSound;
+    public AudioSource windSound;
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -124,8 +131,9 @@ public class VehicleDynamics : MonoBehaviour
     Vector3 trueAccel = Vector3.zero; //braking is negative in z
     float[] damp_c = new float[2]; //damping rate in compression, in N/(m/s)
     float[] damp_r = new float[2]; //damping rate in rebound, in N/(m/s)
-    float[] slipAngle = new float[4]; //in deg
+    float[] slipAngle = new float[4]; //in rad
     float[] slipRatio = new float[4];
+    float[] wheelTorque = new float[4];
     float[] wheelSpeed = new float[4];
     float steerAngle; //deg; positive is right
     float[] prev_vel_ang = new float[4]; //the previous angular velocity of each tire
@@ -187,8 +195,6 @@ public class VehicleDynamics : MonoBehaviour
         tirePos[3] = restPos[1];
         for(int i=0; i<4; i++) tireForce[i] = 0;
         for(int i=0; i<4; i++) tireFwd[i] = transform.forward;
-
-        ToCarData();
     }
 
     void Update()
@@ -202,7 +208,7 @@ public class VehicleDynamics : MonoBehaviour
         //Sound Effects playing
         SoundEffects();
 
-        //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
+        Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr));
     }
 
@@ -240,11 +246,8 @@ public class VehicleDynamics : MonoBehaviour
             //Debug.Log(i + "   " + tirePos[i] + "   " + tireVel[i] + "   " + tireForce[i]);
 
             //Find the slip angle and slip ratio
-            slipAngle[i] = SlipAngle(i, tireCtr, tireFwd[i]);
-            slipRatio[i] = SlipRatio(i);
-
-            //slipAngle[i] = slip.x * Mathf.Deg2Rad;
-            //slipRatio[i] = slip.y;
+            slipAngle[i] = Mathf.Lerp(slipAngle[i], SlipAngle(i, tireCtr, tireFwd[i]), 0.8f);
+            slipRatio[i] = Mathf.Lerp(slipRatio[i], SlipRatio(i), 0.8f);
         }
 
         //Keep car stationary
@@ -268,7 +271,7 @@ public class VehicleDynamics : MonoBehaviour
         rb.AddForceAtPosition(AeroLoads(aeroBalance_f, rideHeight.x, 0), transform.TransformPoint(FA));
         rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
 
-        //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + WheelTorque(2) + "   " + (contactForce[2].z * tireDiam * 0.5f));
+        //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + wheelTorque[2] + "   " + (contactForce[2].z * tireDiam * 0.5f));
     }
 
     void VehicleSetUp()
@@ -447,11 +450,14 @@ public class VehicleDynamics : MonoBehaviour
             float angle = Mathf.PI * j / nrOfTireRays; //in rad
             Vector3 direction = -transform.up * Mathf.Sin(angle) + tireFwd[i] * Mathf.Cos(angle);
 
+            Color col = (gripScaling[i] > 1) ? Color.yellow : Color.green;
+            if(contactForce[i].y < 0.05f * sprungMass) col = Color.white;
+
             RaycastHit hit;
             if (Physics.Raycast(origin, direction, out hit, tireDiam/2) && hit.transform != this.transform)
-            {
+            {   
                 Debug.DrawRay(origin, direction * tireDiam/2, Color.red);
-                Debug.DrawRay(origin, direction * hit.distance, Color.green);
+                Debug.DrawRay(origin, direction * hit.distance, col);
 
                 //Radial Force
                 float dx = tireDiam/2 - hit.distance;
@@ -468,7 +474,7 @@ public class VehicleDynamics : MonoBehaviour
             }
             else
             {
-                Debug.DrawRay(origin, direction * tireDiam/2, Color.green);
+                Debug.DrawRay(origin, direction * tireDiam/2, col);
             }
         }
 
@@ -480,14 +486,16 @@ public class VehicleDynamics : MonoBehaviour
         
         float f_max = Mathf.Abs(force.y) * sf.D;
         float f_combined = Mathf.Sqrt(Mathf.Pow(f_lat, 2) + Mathf.Pow(f_long, 2));
-        if(!float.IsNaN(f_max / f_combined)) gripScaling[i] = Mathf.Lerp(gripScaling[i], f_max / f_combined, 0.5f);
-        if(gripScaling[i] < 1)
+        float factor = 1;
+        if(!float.IsNaN(f_max / f_combined)) factor = f_max / f_combined;
+        if(factor < 1)
         {
-            f_lat = f_lat * gripScaling[i];
-            f_long = f_long * gripScaling[i];
+            f_lat = f_lat * factor;
+            f_long = f_long * factor;
         }
+        gripScaling[i] = f_combined / f_max; //Mathf.Lerp(gripScaling[i], factor, 0.05f);
 
-        if(ctrVel[i].magnitude > 0.5f || Mathf.Abs(WheelTorque(i)) > 1f || (!is_EV && gear != 0))
+        if(ctrVel[i].magnitude > 0.5f || Mathf.Abs(wheelTorque[i]) > 1f || (!is_EV && gear != 0))
         {
             force += new Vector3(f_lat, 0f, f_long);
             not_stat += 1;
@@ -690,7 +698,8 @@ public class VehicleDynamics : MonoBehaviour
         if (ctrVel[i].magnitude < 1) resistance = resistance * ctrVel[i].magnitude;
         
         //Find torque
-        float torque = WheelTorque(i) - (contactForce[i].z * tireDiam * 0.5f) - (resistance * tireDiam * 0.5f); //positive so that the force at the contact point is acting back (to z-)
+        wheelTorque[i] = WheelTorque(i);
+        float torque = wheelTorque[i] - (contactForce[i].z * tireDiam * 0.5f) - (resistance * tireDiam * 0.5f); //positive so that the force at the contact point is acting back (to z-)
         float inertia = 0.5f * wheelMass * Mathf.Pow(tireDiam/2, 2);
         if(float.IsNaN(torque)) torque = 0;
 
@@ -723,7 +732,7 @@ public class VehicleDynamics : MonoBehaviour
 
         prevCtrPos[i] = tireCtr;
 
-        if (ctrVel[i].magnitude < 1 && WheelTorque(i) < 1)
+        if (ctrVel[i].magnitude < 1 && wheelTorque[i] < 1)
         {
             angle = angle * ctrVel[i].magnitude;
         }
@@ -751,7 +760,7 @@ public class VehicleDynamics : MonoBehaviour
         float contactVel = wheelSpeed[i] * tireDiam * 0.5f;
         ratio = (contactVel - ctrVel[i].magnitude * ctrVel_sign[i]) / Mathf.Max(Mathf.Abs(contactVel), ctrVel[i].magnitude);
 
-        if (ctrVel[i].magnitude < 1 && WheelTorque(i) < 1)
+        if (ctrVel[i].magnitude < 1 && wheelTorque[i] < 1)
         {
             ratio = ratio * ctrVel[i].magnitude;
         }
@@ -1108,6 +1117,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void SoundEffects()
     {
+        //Tire Noise
         tireSound[0].transform.localPosition = FA + new Vector3(-trackwidth/2, tirePos[0] - tireDiam/2, 0f);
         tireSound[1].transform.localPosition = FA + new Vector3(trackwidth/2, tirePos[1] - tireDiam/2, 0f);
         tireSound[2].transform.localPosition = RA + new Vector3(-trackwidth/2, tirePos[2] - tireDiam/2, 0f);
@@ -1115,24 +1125,41 @@ public class VehicleDynamics : MonoBehaviour
 
         for(int i=0; i<4; i++)
         {
-            float factor = 1 / gripScaling[i];
-            float vol = 0;
+            AudioSource audio = tireSound[i].GetComponent<AudioSource>();
+            
+            float factor = gripScaling[i];
+            float vol = surfaces[surfaceNr].baseVol_tire;
+            float vol_for_pitch = 0;
 
-            if(factor > 0.1f && ctrVel[i].magnitude > 1)
+            if(factor > tire_threshold && ctrVel[i].magnitude > 1 && contactForce[i].y > 0.05f * sprungMass)
             {
                 if(factor < 1)
                 {
-                    vol = tire_audio_sens.Evaluate(factor);
+                    float add = 0.7f * (factor - tire_threshold);
+                    vol += add;
+                    vol_for_pitch += add;
                 }
                 else
                 {
-                    vol = 1;
+                    float add = 1 - tire_threshold;
+                    vol += add;
+                    vol_for_pitch += add;
                 }
             }
-            //vol *= Mathf.Clamp01(ctrVel[i].magnitude / 3);
-            tireSound[i].GetComponent<AudioSource>().volume = vol * sfx_volume / 10;
+            if(Mathf.Abs(wheelTorque[i]) < 1) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 6);
+
+            audio.volume = Mathf.Lerp(audio.volume, tire_audio_sens.Evaluate(vol) * surfaces[surfaceNr].volMultiplier_tire * sfx_volume / 10, 0.2f);
+            audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
+            audio.clip = surfaces[surfaceNr].tire_noise;
+
+            if(!audio.isPlaying) audio.Play();
 
             //Debug.Log(i + "   " + vol + "   " + factor);
+            //if((i==0 && drive != driveType.RWD) || (i==2 && drive == driveType.RWD)) Debug.Log(i + "   " + (slipAngle[i] * Mathf.Rad2Deg / OptimalSlip(surfaceNr).x).ToString("F2") + "   " + (slipRatio[i] / OptimalSlip(surfaceNr).y).ToString("F2"));
         }
+
+        //Wind Noise
+        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.3f) * sfx_volume / 500);
+        if(!windSound.isPlaying) windSound.Play();
     }
 }
