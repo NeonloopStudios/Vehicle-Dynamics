@@ -1135,20 +1135,20 @@ public class VehicleDynamics : MonoBehaviour
             {
                 if(factor < 1)
                 {
-                    float add = 0.7f * (factor - tire_threshold);
-                    vol += add;
+                    float add = 0.65f * (tire_audio_sens.Evaluate(factor) - tire_threshold);
+                    vol += add * surfaces[surfaceNr].volMultiplier_tire;
                     vol_for_pitch += add;
                 }
                 else
                 {
                     float add = 1 - tire_threshold;
-                    vol += add;
+                    vol += add * surfaces[surfaceNr].volMultiplier_tire;
                     vol_for_pitch += add;
                 }
             }
             if(Mathf.Abs(wheelTorque[i]) < 1) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 6);
 
-            audio.volume = Mathf.Lerp(audio.volume, tire_audio_sens.Evaluate(vol) * surfaces[surfaceNr].volMultiplier_tire * sfx_volume / 10, 0.2f);
+            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 10, 0.2f);
             audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
             audio.clip = surfaces[surfaceNr].tire_noise;
 
@@ -1159,7 +1159,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Wind Noise
-        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.3f) * sfx_volume / 500);
+        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.3f) * sfx_volume / 350);
         if(!windSound.isPlaying) windSound.Play();
     }
 }
