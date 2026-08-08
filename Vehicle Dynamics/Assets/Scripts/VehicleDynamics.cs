@@ -35,6 +35,7 @@ public class VehicleDynamics : MonoBehaviour
     public AnimationCurve sensitivity_trigger;
     float ToRpm = 60 / (2 * Mathf.PI);
     public string carToLoad;
+    public bool loadCar;
 
     [Header("Chassis & Mass")]
     public string carName;
@@ -188,6 +189,8 @@ public class VehicleDynamics : MonoBehaviour
 
     void Start()
     {
+        if(loadCar) FromCarData(carToLoad);
+        
         VehicleSetUp();
         tirePos[0] = restPos[0];
         tirePos[1] = restPos[0];
@@ -305,8 +308,8 @@ public class VehicleDynamics : MonoBehaviour
         wheelRate[1] = weightDis[1] * Mathf.Pow(2 * Mathf.PI * fq[1], 2);
 
         //Set tire unloaded positions
-        restPos[0] = tireDiam/2 - (weightDis[0] * g) / wheelRate[0];
-        restPos[1] = tireDiam/2 - (weightDis[1] * g) / wheelRate[1];
+        restPos[0] = tireDiam/2 - (weightDis[0] * g) / wheelRate[0] - (weightDis[0] * g) / (tire_k / 2);
+        restPos[1] = tireDiam/2 - (weightDis[1] * g) / wheelRate[1] - (weightDis[1] * g) / (tire_k / 2);
 
         //Find target roll stiffness
         float convertedRollGradient = rollGradient * Mathf.PI / (180 * g); //in rad / (m/s^2)
@@ -449,6 +452,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             float angle = Mathf.PI * j / nrOfTireRays; //in rad
             Vector3 direction = -transform.up * Mathf.Sin(angle) + tireFwd[i] * Mathf.Cos(angle);
+            direction = direction.normalized;
 
             Color col = (gripScaling[i] > 1) ? Color.yellow : Color.green;
             if(contactForce[i].y < 0.05f * sprungMass) col = Color.white;
@@ -1106,6 +1110,8 @@ public class VehicleDynamics : MonoBehaviour
         {
             aero_sensitivity[i] = float.Parse(data.aero_sensitivity[i]);
         }
+
+        VehicleSetUp();
     }
 
     float RoundSig(float value, int digits)
@@ -1159,7 +1165,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Wind Noise
-        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.3f) * sfx_volume / 350);
+        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.2f) * sfx_volume / 200);
         if(!windSound.isPlaying) windSound.Play();
     }
 }

@@ -1,0 +1,11 @@
+Model Information:
+* title:	Imola Circuit 2024 layout
+* source:	https://sketchfab.com/3d-models/imola-circuit-2024-layout-72f958df3530472cb75464218b3d657c
+* author:	Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Imola Circuit 2024 layout" (https://sketchfab.com/3d-models/imola-circuit-2024-layout-72f958df3530472cb75464218b3d657c) by Dave Love SketchFab (https://sketchfab.com/Tyler_Dave) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
