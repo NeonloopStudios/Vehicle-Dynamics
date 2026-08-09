@@ -34,6 +34,7 @@ public class VehicleDynamics : MonoBehaviour
     public AnimationCurve sensitivity;
     public AnimationCurve sensitivity_trigger;
     float ToRpm = 60 / (2 * Mathf.PI);
+    public bool saveCar;
     public string carToLoad;
     public bool loadCar;
 
@@ -41,12 +42,15 @@ public class VehicleDynamics : MonoBehaviour
     public string carName;
     public float wheelbase; //in m
     public float trackwidth; //in m
+    public float height; //in m
     public float sprungMass; //in kg
     public Vector3 COG;
     public float maxSteerAngle; //deg
     public float steerSpeed; //deg per second, for keyboard input
     public float steerSpeedNerf; //removed deg per second as car speed increases, up to a limit
     public float steerMaxNerf; //removed deg of max steer angle as car speed increases, up to a limit
+    public CarShell[] shells;
+    public string shellName;
 
     [Header("Tire")]
     public float tireDiam;
@@ -80,6 +84,7 @@ public class VehicleDynamics : MonoBehaviour
     public float finalDrive; //for each turn of the wheels how many times does the gearbox shaft turn
     public float reverseRatio;
     public float[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the gearbox shaft how many times does the engine turn
+    public bool autoshift;
     public driveType drive;
     public bool lockDifferential;
     public float brakeTarget_g; //maximum braking g-force
@@ -151,6 +156,8 @@ public class VehicleDynamics : MonoBehaviour
     int saveGear;
     bool engineOn = true;
     Vector2 rideHeight; //first front and then rear
+    GameObject currentShell;
+    float optimalRPM;
 
     //PID Force
     [Header("PID Force")]
@@ -188,9 +195,7 @@ public class VehicleDynamics : MonoBehaviour
     }
 
     void Start()
-    {
-        if(loadCar) FromCarData(carToLoad);
-        
+    {   
         VehicleSetUp();
         tirePos[0] = restPos[0];
         tirePos[1] = restPos[0];
@@ -210,6 +215,20 @@ public class VehicleDynamics : MonoBehaviour
 
         //Sound Effects playing
         SoundEffects();
+
+        if (saveCar)
+        {
+            ToCarData();
+            saveCar = false;
+        }
+        if(loadCar)
+        {
+            FromCarData(carToLoad);
+            loadCar = false;
+        }
+
+        //Autoshifter
+        if(autoshift) Autoshifter();
 
         Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr));
@@ -353,6 +372,22 @@ public class VehicleDynamics : MonoBehaviour
         //Brake Bias and Aero Balance
         brakeBias_r = 1 - brakeBias_f;
         aeroBalance_r = 1 - aeroBalance_f;
+
+        //Find optimal RPM
+        Vector2 best = Vector2.zero; //x is rpm, y is power
+        for(int i=0; i<100; i++)
+        {
+            float test = PowerCurve.Evaluate((float)i / 100);
+            if(best.y < test)
+            {
+                best.y = test;
+                best.x = ((float)i / 100) * redline_rpm;
+            }
+        }
+        optimalRPM = best.x;
+
+        //Instantiate and scale shell
+        if(Application.isPlaying) ShellScaler();
     }
 
     void Instruments()
@@ -372,11 +407,11 @@ public class VehicleDynamics : MonoBehaviour
         //Engine speeds in gear
         for(int i=0; i<4; i++)
         {
-            engineSpeed[i] = EngineSpeed(i);
+            engineSpeed[i] = Mathf.Lerp(engineSpeed[i], EngineSpeed(i), 0.1f);
         }
         if (!engineOn)
         {
-            engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 0, 0.05f);
+            engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 0, 0.02f);
             if(engineSpeed[4] < 0.02f * idle_rpm / ToRpm) engineSpeed[4] = 0;
         }
 
@@ -385,7 +420,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             float redline_spd = redline_rpm / ToRpm;
             float eval = engineSpeed[4] / redline_spd;
-            if(engineSpeed[4] < idle_rpm / ToRpm) engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 1.01f * idle_rpm / ToRpm, 0.05f);
+            if(engineSpeed[4] < idle_rpm / ToRpm) engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 1.01f * idle_rpm / ToRpm, 0.2f);
             float rev_tor = throttle * shaftpower * 1000 * PowerCurve.Evaluate(eval) / engineSpeed[4];
             if(engineSpeed[4] > redline_spd) rev_tor = 0;
 
@@ -785,6 +820,10 @@ public class VehicleDynamics : MonoBehaviour
 
             Debug.DrawRay(origin, direction * tireDiam/2, Color.white);
         }
+
+        //Spin and move shell wheels
+        if(currentShell==null) return;
+        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2);
     }
 
     void InputControls()
@@ -1167,5 +1206,41 @@ public class VehicleDynamics : MonoBehaviour
         //Wind Noise
         windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.2f) * sfx_volume / 200);
         if(!windSound.isPlaying) windSound.Play();
+    }
+
+    void ShellScaler()
+    {
+        //Find shell by name
+        int i = 0;
+
+        //Instantiate
+        if(currentShell != null) Destroy(currentShell);
+        currentShell = Object.Instantiate(shells[i].shell, Vector3.zero, Quaternion.identity, this.transform);
+        
+        //Scale shell
+        var sh = currentShell.GetComponent<ShellHandler>();
+        Vector3 cubeScale = shells[i].cubeScale;
+        Vector3 scale = new Vector3(cubeScale.x * trackwidth, cubeScale.y * height, cubeScale.z * wheelbase);
+
+        //Position shell
+        Vector3 pos = new Vector3(shells[i].localPos.x * trackwidth, shells[i].localPos.y * height, shells[i].localPos.z * wheelbase);
+        Vector3 rot = shells[i].localRot;
+
+        sh.ScaleShell(scale, pos, rot);
+    }
+
+    void Autoshifter()
+    {
+        float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[4] * gearRatio[gear-1] / gearRatio[gear];
+
+        if((engineSpeed[4] * ToRpm > 1.12f * optimalRPM || engineSpeed[4] * ToRpm > 0.99f * redline_rpm) && gear > 0 && gear < gearRatio.Length-1 && !handbrake)
+        {
+            gear++;
+        }
+        else if(Mathf.Abs(eng_spd_post_dsfht * ToRpm - optimalRPM) < Mathf.Abs(engineSpeed[4] * ToRpm - optimalRPM) && gear > 1 && !handbrake && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm)
+        {
+            gear--;
+        }
+        Debug.Log(optimalRPM);
     }
 }
