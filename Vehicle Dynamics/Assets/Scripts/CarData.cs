@@ -17,12 +17,14 @@ public class CarData
     //Chassis & Mass
     public string wheelbase; //in m
     public string trackwidth; //in m
+    public string height; //in m
     public string sprungMass; //in kg
     public string[] COG; //x is 0; y is 1; z is 2
     public string maxSteerAngle; //deg
     public string steerSpeed; //deg per second, for keyboard input
     public string steerSpeedNerf; //removed deg per second as car speed increases, up to a limit
     public string steerMaxNerf; //removed deg of max steer angle as car speed increases, up to a limit
+    public string shellName;
 
     //Tire
     public string tireDiam;

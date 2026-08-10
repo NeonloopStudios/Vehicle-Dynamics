@@ -84,6 +84,7 @@ public class VehicleDynamics : MonoBehaviour
     public float finalDrive; //for each turn of the wheels how many times does the gearbox shaft turn
     public float reverseRatio;
     public float[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the gearbox shaft how many times does the engine turn
+    public float shift_speed; //in s
     public bool autoshift;
     public driveType drive;
     public bool lockDifferential;
@@ -101,6 +102,10 @@ public class VehicleDynamics : MonoBehaviour
     public float sfx_volume;
     public AnimationCurve tire_audio_sens;
     public float tire_threshold;
+
+    [Header("Camera")]
+    public Vector2 camMoveCoeff; //x is for wheelbase direction, y is for height direction
+    public Vector4[] camPos; //w is up-down rotation; 0 is 3rd person, 1 is 1st person, 2 is hood, 3 is rear-view; if index 0 pos is Vector3.zero then it is calculated automatically
     
     [Header("References")]
     public Rigidbody rb;
@@ -110,6 +115,7 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject raShow;
     public GameObject floor;
     public PlayerInput playerInput;
+    public GameObject cam;
     public GameObject[] tireSound;
     public AudioSource windSound;
 
@@ -158,6 +164,9 @@ public class VehicleDynamics : MonoBehaviour
     Vector2 rideHeight; //first front and then rear
     GameObject currentShell;
     float optimalRPM;
+    float shift_t;
+    float autoshift_t;
+    int camIndex;
 
     //PID Force
     [Header("PID Force")]
@@ -229,6 +238,9 @@ public class VehicleDynamics : MonoBehaviour
 
         //Autoshifter
         if(autoshift) Autoshifter();
+
+        //Camera position
+        CameraPositioner();
 
         Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr));
@@ -704,8 +716,8 @@ public class VehicleDynamics : MonoBehaviour
 
             //Engine Braking
             float tor_red = shaftpower * PowerCurve.Evaluate(1) * 1000 / redline_spd;
-            float eng_br = engine_friction * tor_red * eval;
-            if(factor != 0) dr_tor -= (dr_tor > eng_br) ? eng_br : 0;
+            float eng_br = engine_friction * tor_red * eval * Mathf.Sign(wheelSpeed[i]);
+            if(factor != 0 && gear != 0) dr_tor -= (dr_tor > eng_br) ? eng_br : 0;
         }
         if(gear == -1) dr_tor = -dr_tor;
 
@@ -882,14 +894,17 @@ public class VehicleDynamics : MonoBehaviour
 
         //REGULAR INPUTS, new input system
         //Upshift & Downshift
-        if ((!is_EV || gear == -1) && Upshift.WasPressedThisFrame() && gear < gearRatio.Length-1 && !handbrake)
+        shift_t += Time.deltaTime;
+        if ((!is_EV || gear == -1) && Upshift.WasPressedThisFrame() && gear < gearRatio.Length-1 && !handbrake && shift_t > shift_speed)
         {
             gear++;
+            shift_t = 0;
         }
         float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[4] * gearRatio[gear-1] / gearRatio[gear];
-        if ((!is_EV || gear == 0) && Downshift.WasPressedThisFrame() && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && !handbrake)
+        if ((!is_EV || gear == 0) && Downshift.WasPressedThisFrame() && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && !handbrake && shift_t > shift_speed)
         {
             gear--;
+            shift_t = 0;
         }
 
         //Handbrake
@@ -978,7 +993,7 @@ public class VehicleDynamics : MonoBehaviour
 
     Vector3 AeroLoads(float percent, float rideHeight, int axle)
     {
-        float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : 2 * (COG.y - clearance) * trackwidth * 0.9f;
+        float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : height * trackwidth * 0.3f;
         float opt_pos = tireDiam / 2;
 
         float cd_axle = percent * cd;
@@ -1003,6 +1018,7 @@ public class VehicleDynamics : MonoBehaviour
         //Chassis & Mass
         data.wheelbase = wheelbase.ToString("F" + dig.ToString());
         data.trackwidth = trackwidth.ToString("F" + dig.ToString());
+        data.height = height.ToString("F" + dig.ToString());
         data.sprungMass = sprungMass.ToString("F" + dig.ToString());
         data.COG = new string[3];
         for (int i=0; i<3; i++)
@@ -1013,6 +1029,7 @@ public class VehicleDynamics : MonoBehaviour
         data.steerSpeed = steerSpeed.ToString("F" + dig.ToString());
         data.steerSpeedNerf = steerSpeedNerf.ToString("F" + dig.ToString());
         data.steerMaxNerf = steerMaxNerf.ToString("F" + dig.ToString());
+        data.shellName = shellName;
 
         //Tire
         data.tireDiam = tireDiam.ToString("F" + dig.ToString());
@@ -1088,6 +1105,7 @@ public class VehicleDynamics : MonoBehaviour
         //Chassis & Mass
         wheelbase = float.Parse(data.wheelbase);
         trackwidth = float.Parse(data.trackwidth);
+        height = float.Parse(data.height);
         sprungMass = float.Parse(data.sprungMass);
         for (int i=0; i<3; i++)
         {
@@ -1097,6 +1115,7 @@ public class VehicleDynamics : MonoBehaviour
         steerSpeed = float.Parse(data.steerSpeed);
         steerSpeedNerf = float.Parse(data.steerSpeedNerf);
         steerMaxNerf = float.Parse(data.steerMaxNerf);
+        shellName = data.shellName;
 
         //Tire
         tireDiam = float.Parse(data.tireDiam);
@@ -1210,11 +1229,24 @@ public class VehicleDynamics : MonoBehaviour
 
     void ShellScaler()
     {
+        if(currentShell != null) Destroy(currentShell);
+        if(shellName == "" | shellName == null) return;
+
         //Find shell by name
         int i = 0;
+        int j = 0;
+        bool found = false;
+        while(j<shells.Length && !found)
+        {
+            if (shells[j].shellName == shellName)
+            {
+                i = j;
+                found = true;
+            }
+            j++;
+        }
 
         //Instantiate
-        if(currentShell != null) Destroy(currentShell);
         currentShell = Object.Instantiate(shells[i].shell, Vector3.zero, Quaternion.identity, this.transform);
         
         //Scale shell
@@ -1231,16 +1263,40 @@ public class VehicleDynamics : MonoBehaviour
 
     void Autoshifter()
     {
+        autoshift_t += Time.deltaTime;
+        
+        if(gear < 1) return;
+        
+        float eng_spd_post_usfht = (gear >= gearRatio.Length-1) ? 0 : engineSpeed[4] * gearRatio[gear+1] / gearRatio[gear];
         float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[4] * gearRatio[gear-1] / gearRatio[gear];
 
-        if((engineSpeed[4] * ToRpm > 1.12f * optimalRPM || engineSpeed[4] * ToRpm > 0.99f * redline_rpm) && gear > 0 && gear < gearRatio.Length-1 && !handbrake)
+        if((Mathf.Abs(eng_spd_post_usfht * ToRpm - optimalRPM) < Mathf.Abs(engineSpeed[4] * ToRpm - optimalRPM) || engineSpeed[4] * ToRpm > 0.99f * redline_rpm) && gear > 0 && gear < gearRatio.Length-1 && !handbrake && autoshift_t > shift_speed)
         {
             gear++;
+            autoshift_t = 0;
         }
-        else if(Mathf.Abs(eng_spd_post_dsfht * ToRpm - optimalRPM) < Mathf.Abs(engineSpeed[4] * ToRpm - optimalRPM) && gear > 1 && !handbrake && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm)
+        else if(Mathf.Abs(eng_spd_post_dsfht * ToRpm - optimalRPM) < Mathf.Abs(engineSpeed[4] * ToRpm - optimalRPM) && !handbrake && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && autoshift_t > shift_speed)
         {
             gear--;
+            autoshift_t = 0;
         }
         Debug.Log(optimalRPM);
+    }
+
+    void CameraPositioner()
+    {
+        Vector3 pos = Vector3.zero;
+        Vector3 rot = Vector3.zero;
+
+        pos = new Vector3(camPos[camIndex].x, camPos[camIndex].y, camPos[camIndex].z);
+        rot = new Vector3(camPos[camIndex].w, 0f, 0f);
+        if(camIndex == 0)
+        {
+            if(pos == Vector3.zero) pos = new Vector3(0f, camMoveCoeff.y * height, -camMoveCoeff.x * wheelbase / 2);
+            if(rot == Vector3.zero) rot = new Vector3(10f, 0f, 0f);
+        }
+
+        cam.transform.localPosition = pos;
+        cam.transform.localEulerAngles = rot;
     }
 }

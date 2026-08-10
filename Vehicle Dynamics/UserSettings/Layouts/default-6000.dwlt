@@ -118,7 +118,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 1
-  controlID: 15442
+  controlID: 19017
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -144,7 +144,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 0
-  controlID: 15443
+  controlID: 19018
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -170,7 +170,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 15444
+  controlID: 19019
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -197,7 +197,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 56}
   m_MaxSize: {x: 24288, y: 8096}
   vertical: 0
-  controlID: 15445
+  controlID: 19020
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -244,8 +244,8 @@ MonoBehaviour:
     y: 0
     width: 598.6666
     height: 664.6667
-  m_MinSize: {x: 202, y: 226}
-  m_MaxSize: {x: 4002, y: 4026}
+  m_MinSize: {x: 200, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
   m_ActualView: {fileID: 17}
   m_Panes:
   - {fileID: 17}
@@ -579,12 +579,12 @@ MonoBehaviour:
       displayed: 1
       id: Play Mode Controls
       index: 0
-      contents: '{"m_Layout":4,"m_Collapsed":false,"m_Folded":false,"m_Floating":false,"m_FloatingSnapOffset":{"x":0.0,"y":0.0},"m_SnapOffsetDelta":{"x":0.0,"y":0.0},"m_FloatingSnapCorner":0,"m_Size":{"x":0.0,"y":0.0},"m_SizeOverridden":false}'
+      contents: '{"m_Layout":4,"m_Collapsed":false,"m_Folded":false,"m_Floating":false,"m_FloatingSnapOffset":{"x":-810.6666259765625,"y":-36.0},"m_SnapOffsetDelta":{"x":0.0,"y":0.0},"m_FloatingSnapCorner":3,"m_Size":{"x":0.0,"y":0.0},"m_SizeOverridden":false}'
       floating: 0
       collapsed: 0
-      snapOffset: {x: 0, y: 0}
+      snapOffset: {x: -810.6666, y: -36}
       snapOffsetDelta: {x: 0, y: 0}
-      snapCorner: 0
+      snapCorner: 3
       layout: 4
       size: {x: 0, y: 0}
       sizeOverridden: 0
@@ -744,18 +744,10 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -626378
-      - m_Data: -626374
-      - m_Data: -626368
-      - m_Data: -618020
-      - m_Data: -618016
-      - m_Data: -618010
-      - m_Data: -511760
-      - m_Data: -511756
-      - m_Data: -511750
+      - m_Data: -21382
+      - m_Data: -20400
       - m_Data: -1336
-      - m_Data: 44404
-      - m_Data: 44452
+      - m_Data: 44462
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1264,9 +1256,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 253.53104, y: -27.765774, z: 570.4373}
+    m_Target: {x: 233.0623, y: -20.762762, z: 532.19476}
     speed: 2
-    m_Value: {x: 253.53104, y: -27.765774, z: 570.4373}
+    m_Value: {x: 233.0623, y: -20.762762, z: 532.19476}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1312,9 +1304,9 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.15404335, y: -0.6056861, z: 0.12097521, w: 0.7734192}
+    m_Target: {x: -0.056235332, y: 0.5684171, z: -0.039763547, w: -0.82197285}
     speed: 2
-    m_Value: {x: 0.15378235, y: -0.6046599, z: 0.120770246, w: 0.7721088}
+    m_Value: {x: -0.056137715, y: 0.5674304, z: -0.03969452, w: -0.820546}
   m_Size:
     m_Target: 12.124355
     speed: 2
@@ -1324,8 +1316,8 @@ MonoBehaviour:
     speed: 2
     m_Value: 0
   m_CameraSettings:
-    m_Speed: 0.001
-    m_SpeedNormalized: 0
+    m_Speed: 0.30084997
+    m_SpeedNormalized: 0.14999999
     m_SpeedMin: 0.001
     m_SpeedMax: 2
     m_EasingEnabled: 1
@@ -1401,7 +1393,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets/Shells
+    - 'Assets/Import/Karting_Club_Lider__Outdoor_Race_Track_[Ready]'
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1411,7 +1403,7 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets/Shells
+  - 'Assets/Import/Karting_Club_Lider__Outdoor_Race_Track_[Ready]'
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
@@ -1420,15 +1412,15 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 79}
     m_SelectedIDs:
-    - m_Data: 216882
+    - m_Data: 68712
     m_LastClickedID:
-      m_Data: 216882
+      m_Data: 68712
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 64712
-    - m_Data: 64714
-    - m_Data: 64716
-    - m_Data: 64718
+    - m_Data: 68190
+    - m_Data: 68192
+    - m_Data: 68194
+    - m_Data: 68196
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1463,10 +1455,10 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 64712
-    - m_Data: 64714
-    - m_Data: 64716
-    - m_Data: 64718
+    - m_Data: 68190
+    - m_Data: 68192
+    - m_Data: 68194
+    - m_Data: 68196
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
