@@ -1315,7 +1315,7 @@ Transform:
   - {fileID: 53340570}
   - {fileID: 766713034}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: -130, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &588978141
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1441,7 +1441,7 @@ MonoBehaviour:
   maxSteerAngle: 35
   steerSpeed: 35
   steerSpeedNerf: 1
-  steerMaxNerf: 2.4
+  steerMaxNerf: 2.5
   shells:
   - shellName: ferrari_gt3
     cubeScale: {x: 58, y: 85.8, z: 37.5}
@@ -1507,6 +1507,7 @@ MonoBehaviour:
   surfaceNr: 0
   nrOfTireRays: 10
   clearance: 0.1
+  ackermann_percent: 0.3
   wheelMass: 22
   fq:
   - 2.2
@@ -1527,16 +1528,16 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1.9
-      inSlope: 0.19631416
-      outSlope: 0.19631416
+      value: 0.6
+      inSlope: 1.159184
+      outSlope: 1.159184
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
-      outWeight: 0.10130719
+      outWeight: 0.09150327
     - serializedVersion: 3
       time: 0.85
-      value: 2
+      value: 1
       inSlope: -0.0014247894
       outSlope: -0.0014247894
       tangentMode: 0
@@ -1545,12 +1546,12 @@ MonoBehaviour:
       outWeight: 0.33333334
     - serializedVersion: 3
       time: 1
-      value: 1.98
-      inSlope: -0.35604274
-      outSlope: -0.35604274
+      value: 0.95
+      inSlope: -0.9000017
+      outSlope: -0.9000017
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.24074042
+      inWeight: 0.37036982
       outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
@@ -1566,16 +1567,16 @@ MonoBehaviour:
   - 3.75
   - 2.35
   - 1.8
-  - 1.47
-  - 1.27
-  - 1.13
-  - 1
-  - 0.9
+  - 1.45
+  - 1.23
+  - 1.1
+  - 0.97
+  - 0.85
   shift_speed: 0.1
   autoshift: 1
   drive: 1
   lockDifferential: 0
-  brakeTarget_g: 2.5
+  brakeTarget_g: 3
   brakeBias_f: 0.54
   cl: -2.2
   cd: 0.33
@@ -1612,7 +1613,14 @@ MonoBehaviour:
   tire_threshold: 0.5
   camMoveCoeff: {x: 2.59, y: 1.47}
   camPos:
-  - {x: 0, y: 0, z: 0, w: 0}
+  - pos:
+    - 
+    - 
+    - 
+    rot:
+    - 
+    - 
+    - 
   rb: {fileID: 588978141}
   col: {fileID: 588978142}
   cogShow: {fileID: 496303948}

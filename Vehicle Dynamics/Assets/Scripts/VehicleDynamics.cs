@@ -63,6 +63,7 @@ public class VehicleDynamics : MonoBehaviour
     
     [Header("Suspension")]
     public float clearance; //at static loaded conditions, in m
+    public float ackermann_percent;
     public float wheelMass; //tire and upright assembly
     public float[] fq; //first front axle then rear axle; target ride frequencies
     public float rollGradient; //degrees of body roll per lateral G
@@ -105,7 +106,7 @@ public class VehicleDynamics : MonoBehaviour
 
     [Header("Camera")]
     public Vector2 camMoveCoeff; //x is for wheelbase direction, y is for height direction
-    public Vector4[] camPos; //w is up-down rotation; 0 is 3rd person, 1 is 1st person, 2 is hood, 3 is rear-view; if index 0 pos is Vector3.zero then it is calculated automatically
+    public CamPos[] camPos; //0 is 3rd person, 1 is 1st person, 2 is hood, 3 is rear-view; if index 0 pos is Vector3.zero then it is calculated automatically
     
     [Header("References")]
     public Rigidbody rb;
@@ -569,7 +570,14 @@ public class VehicleDynamics : MonoBehaviour
     {
         Vector3 fwd = Vector3.zero;
 
-        float angle = 90 - steerAngle; //convert to trigo circle
+        //Apply ackermann
+        float ackermann = (trackwidth / wheelbase) * ackermann_percent;
+        float steerCot = Mathf.Cos(Mathf.Abs(steerAngle) * Mathf.Deg2Rad) / Mathf.Sin(Mathf.Abs(steerAngle) * Mathf.Deg2Rad);
+        int sign = ((steerAngle < 0 && i == 0) || (steerAngle >= 0 && i == 1)) ? -1 : 1;
+        float newCot = steerCot + 0.5f * ackermann * sign;
+        float steerAng = Mathf.Atan(1 / newCot) * Mathf.Rad2Deg * Mathf.Sign(steerAngle);
+
+        float angle = 90 - steerAng; //convert to trigo circle
         angle = angle * Mathf.Deg2Rad;
         fwd = transform.forward * Mathf.Sin(angle) + transform.right * Mathf.Cos(angle);
 
@@ -692,7 +700,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             float redline_spd = redline_rpm / ToRpm;
             float eval = spd / redline_spd;
-            dr_tor = (spd==0) ? 0 : shaftpower * 1000 * PowerCurve.Evaluate(eval) * factor / spd;
+            dr_tor = (spd==0) ? 0 : shaftpower * 2000 * PowerCurve.Evaluate(eval) * factor / spd;
             dr_tor *= (gear == -1) ? Mathf.Abs(reverseRatio) : gearRatio[gear];
 
             //Cap angular speed
@@ -1039,6 +1047,7 @@ public class VehicleDynamics : MonoBehaviour
 
         //Suspension
         data.clearance = clearance.ToString("F" + dig.ToString());
+        data.ackermann_percent = ackermann_percent.ToString("F" + dig.ToString());
         data.wheelMass = wheelMass.ToString("F" + dig.ToString());
         data.fq = new string[fq.Length];
         for (int i=0; i<fq.Length; i++)
@@ -1091,6 +1100,13 @@ public class VehicleDynamics : MonoBehaviour
             data.aero_sensitivity[i] = aero_sensitivity[i].ToString("F" + dig.ToString());
         }
 
+        //Camera
+        data.camPos = new CamPos[camPos.Length];
+        for(int i=0; i<camPos.Length; i++)
+        {
+            data.camPos[i] = camPos[i];
+        }
+
         FileHandler.SaveCar(data);
     }
 
@@ -1125,12 +1141,15 @@ public class VehicleDynamics : MonoBehaviour
 
         //Suspension
         clearance = float.Parse(data.clearance);
+        ackermann_percent = float.Parse(data.ackermann_percent);
         wheelMass = float.Parse(data.wheelMass);
+        fq = new float[data.fq.Length];
         for (int i=0; i<fq.Length; i++)
         {
             fq[i] = float.Parse(data.fq[i]);
         }
         rollGradient = float.Parse(data.rollGradient);
+        extra_ARB = new float[data.extra_ARB.Length];
         for (int i=0; i<extra_ARB.Length; i++)
         {
             extra_ARB[i] = float.Parse(data.extra_ARB[i]);
@@ -1150,6 +1169,7 @@ public class VehicleDynamics : MonoBehaviour
         engine_friction = float.Parse(data.engine_friction);
         finalDrive = float.Parse(data.finalDrive);
         reverseRatio = float.Parse(data.reverseRatio);
+        gearRatio = new float[data.gearRatio.Length];
         for (int i=0; i<gearRatio.Length; i++)
         {
             gearRatio[i] = (i < data.gearRatio.Length) ? float.Parse(data.gearRatio[i]) : 0;
@@ -1167,6 +1187,13 @@ public class VehicleDynamics : MonoBehaviour
         for (int i=0; i<aero_sensitivity.Length; i++)
         {
             aero_sensitivity[i] = float.Parse(data.aero_sensitivity[i]);
+        }
+
+        //Camera
+        camPos = new CamPos[data.camPos.Length];
+        for(int i=0; i<camPos.Length; i++)
+        {
+            camPos[i] = data.camPos[i];
         }
 
         VehicleSetUp();
@@ -1230,7 +1257,11 @@ public class VehicleDynamics : MonoBehaviour
     void ShellScaler()
     {
         if(currentShell != null) Destroy(currentShell);
-        if(shellName == "" | shellName == null) return;
+        if(shellName == "" | shellName == null)
+        {
+            currentShell = null;
+            return;
+        }
 
         //Find shell by name
         int i = 0;
@@ -1285,11 +1316,9 @@ public class VehicleDynamics : MonoBehaviour
 
     void CameraPositioner()
     {
-        Vector3 pos = Vector3.zero;
-        Vector3 rot = Vector3.zero;
+        Vector3 pos = FromCamPos(camPos[camIndex], 0);
+        Vector3 rot = FromCamPos(camPos[camIndex], 1);
 
-        pos = new Vector3(camPos[camIndex].x, camPos[camIndex].y, camPos[camIndex].z);
-        rot = new Vector3(camPos[camIndex].w, 0f, 0f);
         if(camIndex == 0)
         {
             if(pos == Vector3.zero) pos = new Vector3(0f, camMoveCoeff.y * height, -camMoveCoeff.x * wheelbase / 2);
@@ -1299,4 +1328,44 @@ public class VehicleDynamics : MonoBehaviour
         cam.transform.localPosition = pos;
         cam.transform.localEulerAngles = rot;
     }
+
+    //op 0 means pos; op 1 means rot
+    Vector3 FromCamPos(CamPos data, int op)
+    {
+        if (op == 0)
+        {
+            for(int i=0; i<3; i++)
+            {
+                if(data.pos[i] == "" || data.pos[i] == null) data.pos[i] = "0";
+            }
+
+            return new Vector3(float.Parse(data.pos[0]), float.Parse(data.pos[1]), float.Parse(data.pos[2]));
+        }
+        if (op == 1)
+        {
+            for(int i=0; i<3; i++)
+            {
+                if(data.rot[i] == "" || data.rot[i] == null) data.rot[i] = "0";
+            }
+
+            return new Vector3(float.Parse(data.rot[0]), float.Parse(data.rot[1]), float.Parse(data.rot[2]));
+        }
+        
+        return Vector3.zero;
+    }
+
+    // CamPos ToCamPos(Vector3 pos, Vector3 rot, int dig)
+    // {
+    //     CamPos data = new CamPos();
+
+    //     data.pos[0] = pos.x.ToString("F" + dig.ToString());
+    //     data.pos[1] = pos.y.ToString("F" + dig.ToString());
+    //     data.pos[2] = pos.z.ToString("F" + dig.ToString());
+
+    //     data.rot[0] = rot.x.ToString("F" + dig.ToString());
+    //     data.rot[1] = rot.y.ToString("F" + dig.ToString());
+    //     data.rot[2] = rot.z.ToString("F" + dig.ToString());
+
+    //     return data;
+    // }
 }

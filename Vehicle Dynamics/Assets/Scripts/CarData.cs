@@ -34,6 +34,7 @@ public class CarData
 
     //Suspension
     public string clearance; //at static loaded conditions, in m
+    public string ackermann_percent;
     public string wheelMass; //tire and upright assembly
     public string[] fq; //first front axle then rear axle; target ride frequencies
     public string rollGradient; //degrees of body roll per lateral G
@@ -66,4 +67,7 @@ public class CarData
     public string frontalAreaOverride; //override the normal calculations, in m^2
     public string aeroBalance_f; //front, fraction
     public string[] aero_sensitivity;
+
+    //Camera
+    public CamPos[] camPos;
 }

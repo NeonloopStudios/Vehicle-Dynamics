@@ -19,6 +19,7 @@
     "tire_damp": "200.00",
     "rolling_resistance": "0.01",
     "clearance": "0.10",
+    "ackermann_percent": "0.50",
     "wheelMass": "5.00",
     "fq": [
         "1.80",
@@ -42,7 +43,7 @@
     "engine_inertia": "0.05",
     "engine_friction": "0",
     "finalDrive": "1.00",
-    "reverseRatio": "-2.00",
+    "reverseRatio": "-1.00",
     "gearRatio": [],
     "drive": 1,
     "lockDifferential": false,
@@ -55,5 +56,19 @@
     "aero_sensitivity": [
         "120.00",
         "75.00"
+    ],
+    "camPos": [
+        {
+            "pos": [
+                "0",
+                "0",
+                "0"
+            ],
+            "rot": [
+                "0",
+                "0",
+                "0"
+            ]
+        }
     ]
 }

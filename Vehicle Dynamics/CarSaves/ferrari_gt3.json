@@ -12,13 +12,14 @@
     "maxSteerAngle": "35.00",
     "steerSpeed": "35.00",
     "steerSpeedNerf": "1.00",
-    "steerMaxNerf": "2.40",
+    "steerMaxNerf": "2.50",
     "shellName": "ferrari_gt3",
     "tireDiam": "0.68",
     "tire_k": "220000.00",
     "tire_damp": "50.00",
     "rolling_resistance": "0.01",
     "clearance": "0.10",
+    "ackermann_percent": "0.30",
     "wheelMass": "22.00",
     "fq": [
         "2.20",
@@ -48,15 +49,15 @@
         "3.75",
         "2.35",
         "1.80",
-        "1.47",
-        "1.27",
-        "1.13",
-        "1.00",
-        "0.90"
+        "1.45",
+        "1.23",
+        "1.10",
+        "0.97",
+        "0.85"
     ],
     "drive": 1,
     "lockDifferential": false,
-    "brakeTarget_g": "2.50",
+    "brakeTarget_g": "3.00",
     "brakeBias_f": "0.54",
     "cl": "-2.20",
     "cd": "0.33",
@@ -65,5 +66,19 @@
     "aero_sensitivity": [
         "120.00",
         "75.00"
+    ],
+    "camPos": [
+        {
+            "pos": [
+                "",
+                "",
+                ""
+            ],
+            "rot": [
+                "",
+                "",
+                ""
+            ]
+        }
     ]
 }
