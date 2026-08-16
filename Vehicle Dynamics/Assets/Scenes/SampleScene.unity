@@ -1431,7 +1431,7 @@ MonoBehaviour:
     m_RotationOrder: 4
   saveCar: 0
   carToLoad: suspension_kart
-  loadCar: 0
+  loadCar: 1
   carName: ferrari_gt3
   wheelbase: 2.66
   trackwidth: 1.72
@@ -1453,6 +1453,7 @@ MonoBehaviour:
   tire_k: 220000
   tire_damp: 50
   rolling_resistance: 0.01
+  track_tire: 0.4
   surfaces:
   - name: Dry tarmac
     B: 10
@@ -1519,7 +1520,7 @@ MonoBehaviour:
   antiDive: 0.25
   antiLift: 0.15
   ratioDamp_c: 0.4
-  ratioDamp_r: 0.7
+  ratioDamp_r: 0.3
   is_EV: 0
   shaftpower: 447.42
   rated_rpm: 2900
@@ -1578,7 +1579,7 @@ MonoBehaviour:
   lockDifferential: 0
   brakeTarget_g: 3
   brakeBias_f: 0.54
-  cl: -2.2
+  cl: -1.98
   cd: 0.33
   frontalAreaOverride: 0
   aeroBalance_f: 0.25

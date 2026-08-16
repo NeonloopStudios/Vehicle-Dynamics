@@ -57,6 +57,7 @@ public class VehicleDynamics : MonoBehaviour
     public float tire_k; //the radial stiffness of the tire in N/m
     public float tire_damp; //the damping coefficient of the tire in N/(m/s)
     public float rolling_resistance;
+    [Range(0,1)] public float track_tire;
     public Surface[] surfaces;
     public int surfaceNr;
     public float nrOfTireRays;
@@ -244,7 +245,7 @@ public class VehicleDynamics : MonoBehaviour
         CameraPositioner();
 
         Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
-        //Debug.Log(OptimalSlip(surfaceNr));
+        //Debug.Log(OptimalSlip(surfaceNr, track_tire));
     }
 
     void OnValidate()
@@ -533,10 +534,15 @@ public class VehicleDynamics : MonoBehaviour
         //Grip Force
         Surface sf = surfaces[surfaceNr];
 
-        float f_lat = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * slipAngle[i] - sf.E * (sf.B * slipAngle[i] - Mathf.Atan(sf.B * slipAngle[i])))); //in X direction
-        float f_long = Mathf.Abs(force.y) * sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * slipRatio[i] - sf.E * (sf.B * slipRatio[i] - Mathf.Atan(sf.B * slipRatio[i])))); //in Z direction
+        float B = sf.B * (1 + 0.4375f * track_tire);
+        float C = sf.C * (1 - 0.125f * track_tire);
+        float D = sf.D * (1 + track_tire);
+        float E = sf.E * (1 - 0.1625f * track_tire);
+
+        float f_lat = Mathf.Abs(force.y) * D * Mathf.Sin(C * Mathf.Atan(B * slipAngle[i] - E * (B * slipAngle[i] - Mathf.Atan(B * slipAngle[i])))); //in X direction
+        float f_long = Mathf.Abs(force.y) * D * Mathf.Sin(C * Mathf.Atan(B * slipRatio[i] - E * (B * slipRatio[i] - Mathf.Atan(B * slipRatio[i])))); //in Z direction
         
-        float f_max = Mathf.Abs(force.y) * sf.D;
+        float f_max = Mathf.Abs(force.y) * D;
         float f_combined = Mathf.Sqrt(Mathf.Pow(f_lat, 2) + Mathf.Pow(f_long, 2));
         float factor = 1;
         if(!float.IsNaN(f_max / f_combined)) factor = f_max / f_combined;
@@ -889,7 +895,7 @@ public class VehicleDynamics : MonoBehaviour
         else
         {
             float maxAng = maxSteerAngle - steerMaxNerf * Mathf.Pow(localVel.magnitude, 0.55f);
-            maxAng = Mathf.Clamp(maxAng, OptimalSlip(surfaceNr).x, maxSteerAngle);
+            maxAng = Mathf.Clamp(maxAng, OptimalSlip(surfaceNr, track_tire).x, maxSteerAngle);
             
             float steer_raw = Steer.ReadValue<float>();
             steerAngle = sensitivity.Evaluate(Mathf.Abs(steer_raw)) * Mathf.Sign(steer_raw) * maxAng;
@@ -930,7 +936,7 @@ public class VehicleDynamics : MonoBehaviour
     }
 
     //Find optimal slip angle and ratio
-    Vector2 OptimalSlip(int surface)
+    Vector2 OptimalSlip(int surface, float tire)
     {
         Vector2 best_a = Vector2.zero; //first the angle, then the max value
         Vector2 best_r = Vector2.zero;
@@ -940,9 +946,14 @@ public class VehicleDynamics : MonoBehaviour
 
             float ang = (i/10f) * Mathf.Deg2Rad;
             float rat = i/100f;
+
+            float B = sf.B * (1 + 0.4375f * tire);
+            float C = sf.C * (1 - 0.125f * tire);
+            float D = sf.D * (1 + tire);
+            float E = sf.E * (1 - 0.1625f * tire);
             
-            float f_ang = sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * ang - sf.E * (sf.B * ang - Mathf.Atan(sf.B * ang)))); //in X direction
-            float f_rat = sf.D * Mathf.Sin(sf.C * Mathf.Atan(sf.B * rat - sf.E * (sf.B * rat - Mathf.Atan(sf.B * rat)))); //in Z direction
+            float f_ang = D * Mathf.Sin(C * Mathf.Atan(B * ang - E * (B * ang - Mathf.Atan(B * ang)))); //in X direction
+            float f_rat = D * Mathf.Sin(C * Mathf.Atan(B * rat - E * (B * rat - Mathf.Atan(B * rat)))); //in Z direction
         
             if(f_ang > best_a.y)
             {
@@ -1044,6 +1055,7 @@ public class VehicleDynamics : MonoBehaviour
         data.tire_k = tire_k.ToString("F" + dig.ToString());
         data.tire_damp = tire_damp.ToString("F" + dig.ToString());
         data.rolling_resistance = rolling_resistance.ToString("F" + dig.ToString());
+        data.track_tire = track_tire.ToString("F" + dig.ToString());
 
         //Suspension
         data.clearance = clearance.ToString("F" + dig.ToString());
@@ -1138,6 +1150,7 @@ public class VehicleDynamics : MonoBehaviour
         tire_k = float.Parse(data.tire_k);
         tire_damp = float.Parse(data.tire_damp);
         rolling_resistance = float.Parse(data.rolling_resistance);
+        track_tire = float.Parse(data.track_tire);
 
         //Suspension
         clearance = float.Parse(data.clearance);
@@ -1246,7 +1259,7 @@ public class VehicleDynamics : MonoBehaviour
             if(!audio.isPlaying) audio.Play();
 
             //Debug.Log(i + "   " + vol + "   " + factor);
-            //if((i==0 && drive != driveType.RWD) || (i==2 && drive == driveType.RWD)) Debug.Log(i + "   " + (slipAngle[i] * Mathf.Rad2Deg / OptimalSlip(surfaceNr).x).ToString("F2") + "   " + (slipRatio[i] / OptimalSlip(surfaceNr).y).ToString("F2"));
+            //if((i==0 && drive != driveType.RWD) || (i==2 && drive == driveType.RWD)) Debug.Log(i + "   " + (slipAngle[i] * Mathf.Rad2Deg / OptimalSlip(surfaceNr, track_tire).x).ToString("F2") + "   " + (slipRatio[i] / OptimalSlip(surfaceNr, track_tire).y).ToString("F2"));
         }
 
         //Wind Noise
