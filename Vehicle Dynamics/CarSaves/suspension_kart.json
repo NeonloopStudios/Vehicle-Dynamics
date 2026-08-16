@@ -34,7 +34,7 @@
     "antiDive": "0.43",
     "antiLift": "0.21",
     "ratioDamp_c": "0.40",
-    "ratioDamp_r": "0.30",
+    "ratioDamp_r": "0.50",
     "is_EV": true,
     "kw_power": "25.00",
     "rated_rpm": "2000.00",

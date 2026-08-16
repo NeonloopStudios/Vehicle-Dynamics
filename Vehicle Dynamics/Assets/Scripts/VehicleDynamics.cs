@@ -169,6 +169,7 @@ public class VehicleDynamics : MonoBehaviour
     float shift_t;
     float autoshift_t;
     int camIndex;
+    int shellNr;
 
     //PID Force
     [Header("PID Force")]
@@ -207,6 +208,8 @@ public class VehicleDynamics : MonoBehaviour
 
     void Start()
     {   
+        //FromCarData("formula_v10"); //for test build only
+        
         VehicleSetUp();
         tirePos[0] = restPos[0];
         tirePos[1] = restPos[0];
@@ -849,7 +852,7 @@ public class VehicleDynamics : MonoBehaviour
 
         //Spin and move shell wheels
         if(currentShell==null) return;
-        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2);
+        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2, shells[shellNr].vert, shells[shellNr].rotate);
     }
 
     void InputControls()
@@ -1289,18 +1292,19 @@ public class VehicleDynamics : MonoBehaviour
             }
             j++;
         }
+        shellNr = i;
 
         //Instantiate
-        currentShell = Object.Instantiate(shells[i].shell, Vector3.zero, Quaternion.identity, this.transform);
+        currentShell = Object.Instantiate(shells[shellNr].shell, Vector3.zero, Quaternion.identity, this.transform);
         
         //Scale shell
         var sh = currentShell.GetComponent<ShellHandler>();
-        Vector3 cubeScale = shells[i].cubeScale;
+        Vector3 cubeScale = shells[shellNr].cubeScale;
         Vector3 scale = new Vector3(cubeScale.x * trackwidth, cubeScale.y * height, cubeScale.z * wheelbase);
 
         //Position shell
-        Vector3 pos = new Vector3(shells[i].localPos.x * trackwidth, shells[i].localPos.y * height, shells[i].localPos.z * wheelbase);
-        Vector3 rot = shells[i].localRot;
+        Vector3 pos = new Vector3(shells[shellNr].localPos.x * trackwidth, shells[shellNr].localPos.y * height, shells[shellNr].localPos.z * wheelbase);
+        Vector3 rot = shells[shellNr].localRot;
 
         sh.ScaleShell(scale, pos, rot);
     }

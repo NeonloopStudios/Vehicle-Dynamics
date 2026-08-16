@@ -1,0 +1,84 @@
+{
+    "carName": "formula_v10",
+    "wheelbase": "3.05",
+    "trackwidth": "1.47",
+    "height": "0.96",
+    "sprungMass": "605.00",
+    "COG": [
+        "0.00",
+        "0.30",
+        "-0.15"
+    ],
+    "maxSteerAngle": "20.00",
+    "steerSpeed": "35.00",
+    "steerSpeedNerf": "1.20",
+    "steerMaxNerf": "1.40",
+    "shellName": "ferrari_f2004",
+    "tireDiam": "0.52",
+    "tire_k": "250000.00",
+    "tire_damp": "50.00",
+    "rolling_resistance": "0.01",
+    "track_tire": "0.60",
+    "clearance": "0.08",
+    "ackermann_percent": "-0.45",
+    "wheelMass": "20.00",
+    "fq": [
+        "3.00",
+        "3.20"
+    ],
+    "rollGradient": "0.20",
+    "extra_ARB": [
+        "0.00",
+        "0.00"
+    ],
+    "antiDive": "0.40",
+    "antiLift": "0.25",
+    "ratioDamp_c": "0.50",
+    "ratioDamp_r": "0.60",
+    "is_EV": false,
+    "kw_power": "0",
+    "rated_rpm": "0",
+    "horsepower": "865.00",
+    "redline_rpm": "19500.00",
+    "idle_rpm": "4100.00",
+    "engine_inertia": "0.11",
+    "engine_friction": "0.03",
+    "finalDrive": "5.80",
+    "reverseRatio": "-2.53",
+    "gearRatio": [
+        "0.00",
+        "2.57",
+        "2.06",
+        "1.76",
+        "1.52",
+        "1.38",
+        "1.26",
+        "1.16"
+    ],
+    "drive": 1,
+    "lockDifferential": false,
+    "brakeTarget_g": "7.00",
+    "brakeBias_f": "0.56",
+    "cl": "-3.00",
+    "cd": "0.60",
+    "frontalAreaOverride": "0.00",
+    "aeroBalance_f": "0.35",
+    "aero_sensitivity": [
+        "350.00",
+        "170.00"
+    ],
+    "camPos": [
+        {
+            "pos": [
+                "",
+                "1.40",
+                "-3.25"
+            ],
+            "rot": [
+                "",
+                "",
+                ""
+            ]
+        }
+    ]
+}

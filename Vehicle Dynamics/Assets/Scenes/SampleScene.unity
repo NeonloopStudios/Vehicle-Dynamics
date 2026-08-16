@@ -469,6 +469,7 @@ Transform:
   - {fileID: 183643420}
   - {fileID: 1028022507}
   - {fileID: 1968137829}
+  - {fileID: 1502798146}
   m_Father: {fileID: 213815544}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &183643419
@@ -616,7 +617,6 @@ Transform:
   - {fileID: 832575519}
   - {fileID: 1338570444}
   - {fileID: 176993053}
-  - {fileID: 1502798146}
   - {fileID: 1795679493}
   - {fileID: 477662997}
   - {fileID: 630502915}
@@ -1430,8 +1430,8 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   saveCar: 0
-  carToLoad: suspension_kart
-  loadCar: 1
+  carToLoad: formula_v10
+  loadCar: 0
   carName: ferrari_gt3
   wheelbase: 2.66
   trackwidth: 1.72
@@ -1447,7 +1447,16 @@ MonoBehaviour:
     cubeScale: {x: 58, y: 85.8, z: 37.5}
     localPos: {x: 0, y: 0, z: 0.04323}
     localRot: {x: 0, y: 180, z: 0}
+    vert: z
+    rotate: 0
     shell: {fileID: 4983129034845127137, guid: 55e7e7181ddb9044b83e27ed0cef2472, type: 3}
+  - shellName: ferrari_f2004
+    cubeScale: {x: 0.145, y: 0.185, z: 0.065}
+    localPos: {x: 0, y: 0, z: -0.44}
+    localRot: {x: 0, y: 180, z: 0}
+    vert: -y
+    rotate: 0
+    shell: {fileID: 7473861750157097604, guid: dabfc9d2d281a6e43bf4ec68b1dd19ac, type: 3}
   shellName: ferrari_gt3
   tireDiam: 0.68
   tire_k: 220000
@@ -1520,7 +1529,7 @@ MonoBehaviour:
   antiDive: 0.25
   antiLift: 0.15
   ratioDamp_c: 0.4
-  ratioDamp_r: 0.3
+  ratioDamp_r: 0.5
   is_EV: 0
   shaftpower: 447.42
   rated_rpm: 2900
@@ -1579,7 +1588,7 @@ MonoBehaviour:
   lockDifferential: 0
   brakeTarget_g: 3
   brakeBias_f: 0.54
-  cl: -1.98
+  cl: -1.95
   cd: 0.33
   frontalAreaOverride: 0
   aeroBalance_f: 0.25
@@ -1612,7 +1621,7 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   tire_threshold: 0.5
-  camMoveCoeff: {x: 2.59, y: 1.47}
+  camMoveCoeff: {x: 2.75, y: 1.47}
   camPos:
   - pos:
     - 
@@ -1875,7 +1884,7 @@ Transform:
   m_GameObject: {fileID: 630502911}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 274.26834, y: -19.333, z: 565.0812}
+  m_LocalPosition: {x: 262.85, y: -17.94, z: 524.85}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3450,12 +3459,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1502798145}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7660445, z: 0.6427876, w: 0}
-  m_LocalPosition: {x: -6.4, y: -0.4, z: 21.51}
+  m_LocalRotation: {x: -0, y: 0.7660445, z: 0.6427876, w: 0}
+  m_LocalPosition: {x: -13.91, y: -0.4, z: 21.51}
   m_LocalScale: {x: 3, y: 4, z: 1.4999999}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 213815544}
+  m_Father: {fileID: 176993053}
   m_LocalEulerAnglesHint: {x: -80, y: 180, z: 0}
 --- !u!65 &1502798147
 BoxCollider:
