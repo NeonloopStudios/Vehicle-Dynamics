@@ -751,7 +751,7 @@ public class VehicleDynamics : MonoBehaviour
             br_tor = br_tor * brakeBias_r;
         }
         br_tor = br_tor * Mathf.Sign(wheelSpeed[i]);
-        if(wheelSpeed[i] < 10) br_tor = br_tor * (Mathf.Abs(wheelSpeed[i]) / 10);
+        if(wheelSpeed[i] < 10) br_tor = br_tor * Mathf.Pow(Mathf.Abs(wheelSpeed[i]) / 10, 2);
 
         return dr_tor - br_tor;
     }
@@ -762,7 +762,7 @@ public class VehicleDynamics : MonoBehaviour
         float accel_ang = 0;
 
         //Rolling Resistance
-        float resistance = rolling_resistance * contactForce[i].y * ctrVel_sign[i];
+        float resistance = rolling_resistance * contactForce[i].y * Mathf.Sign(wheelSpeed[i]);
         if (ctrVel[i].magnitude < 1) resistance = resistance * ctrVel[i].magnitude;
         
         //Find torque

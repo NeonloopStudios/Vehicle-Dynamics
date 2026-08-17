@@ -1430,8 +1430,8 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   saveCar: 0
-  carToLoad: formula_v10
-  loadCar: 0
+  carToLoad: ferrari_gt3
+  loadCar: 1
   carName: ferrari_gt3
   wheelbase: 2.66
   trackwidth: 1.72

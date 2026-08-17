@@ -10,9 +10,9 @@
         "-0.24"
     ],
     "maxSteerAngle": "35.00",
-    "steerSpeed": "35.00",
+    "steerSpeed": "33.00",
     "steerSpeedNerf": "1.00",
-    "steerMaxNerf": "2.50",
+    "steerMaxNerf": "2.80",
     "shellName": "ferrari_gt3",
     "tireDiam": "0.68",
     "tire_k": "220000.00",
