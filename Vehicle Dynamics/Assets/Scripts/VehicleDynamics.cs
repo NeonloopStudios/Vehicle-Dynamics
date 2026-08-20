@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using TMPro;
 
 [System.Serializable]
 public class Surface
@@ -120,6 +122,7 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject cam;
     public GameObject[] tireSound;
     public AudioSource windSound;
+    public TMP_Text basicText;
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -190,6 +193,7 @@ public class VehicleDynamics : MonoBehaviour
     InputAction Upshift;
     InputAction Downshift;
     InputAction Handbrake;
+    InputAction CarChange;
 
     void Awake(){
         FileHandler.CreateDirectory();
@@ -204,6 +208,7 @@ public class VehicleDynamics : MonoBehaviour
         Upshift = playerInput.actions.FindAction("Upshift");
         Downshift = playerInput.actions.FindAction("Downshift");
         Handbrake = playerInput.actions.FindAction("Handbrake");
+        CarChange = playerInput.actions.FindAction("CarChange");
     }
 
     void Start()
@@ -246,6 +251,9 @@ public class VehicleDynamics : MonoBehaviour
 
         //Camera position
         CameraPositioner();
+
+        //UI
+        UI_manager();
 
         Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr, track_tire));
@@ -936,6 +944,22 @@ public class VehicleDynamics : MonoBehaviour
             handbrake = false;
             gear = saveGear;
         }
+
+        //Testing, car change
+        if (CarChange.WasPressedThisFrame())
+        {
+            int nr = (shellNr < shells.Length - 1) ? shellNr + 1 : 0;
+            string car = "suspension_kart";
+            if(nr == 0)
+            {
+                car = "ferrari_gt3";
+            }
+            if(nr == 1)
+            {
+                car = "formula_v10";
+            }
+            FromCarData(car);
+        }
     }
 
     //Find optimal slip angle and ratio
@@ -1385,4 +1409,11 @@ public class VehicleDynamics : MonoBehaviour
 
     //     return data;
     // }
+
+    void UI_manager()
+    {
+        basicText.text = (trueAccel.magnitude / g).ToString("F2") + " g \n";
+        basicText.text += (localVel.magnitude * ToKph).ToString("F1") + " km/h \n";
+        basicText.text += gear + " gr  |  " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm \n";
+    }
 }
