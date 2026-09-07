@@ -19,7 +19,7 @@ MonoBehaviour:
     width: 1706.6667
     height: 976
   m_ShowMode: 4
-  m_Title: Project
+  m_Title: Console
   m_RootView: {fileID: 2}
   m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
@@ -118,7 +118,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 1
-  controlID: 7113
+  controlID: 88040
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -144,7 +144,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 0
-  controlID: 7114
+  controlID: 88041
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -170,7 +170,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 7115
+  controlID: 88042
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -197,7 +197,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 56}
   m_MaxSize: {x: 24288, y: 8096}
   vertical: 0
-  controlID: 7116
+  controlID: 88043
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -287,7 +287,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 1
   m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: ProjectBrowser
+  m_Name: ConsoleWindow
   m_EditorClassIdentifier: 
   m_Children: []
   m_Position:
@@ -296,14 +296,14 @@ MonoBehaviour:
     y: 665.3333
     width: 1271.3334
     height: 254.66669
-  m_MinSize: {x: 231, y: 276}
-  m_MaxSize: {x: 10001, y: 10026}
-  m_ActualView: {fileID: 18}
+  m_MinSize: {x: 101, y: 126}
+  m_MaxSize: {x: 4001, y: 4026}
+  m_ActualView: {fileID: 19}
   m_Panes:
   - {fileID: 18}
   - {fileID: 19}
-  m_Selected: 0
-  m_LastSelected: 1
+  m_Selected: 1
+  m_LastSelected: 0
 --- !u!114 &13
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -637,7 +637,7 @@ MonoBehaviour:
   m_SerializedViewNames: []
   m_SerializedViewValues: []
   m_PlayModeViewName: GameView
-  m_ShowGizmos: 1
+  m_ShowGizmos: 0
   m_TargetDisplay: 0
   m_ClearColor: {r: 0, g: 0, b: 0, a: 0}
   m_TargetSize: {x: 447.0001, y: 251}
@@ -647,7 +647,7 @@ MonoBehaviour:
   m_EnterPlayModeBehavior: 0
   m_UseMipMap: 0
   m_VSyncEnabled: 0
-  m_Gizmos: 1
+  m_Gizmos: 0
   m_Stats: 0
   m_SelectedSizes: 01000000000000000000000000000000000000000000000000000000000000000000000000000000
   m_ZoomArea:
@@ -744,12 +744,22 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -187654
-      - m_Data: -187282
-      - m_Data: -166750
-      - m_Data: -22348
+      - m_Data: -532394
+      - m_Data: -532022
+      - m_Data: -511468
+      - m_Data: -175418
+      - m_Data: -166450
+      - m_Data: -30692
+      - m_Data: -23362
+      - m_Data: -23038
+      - m_Data: -20418
+      - m_Data: -20414
+      - m_Data: -20410
+      - m_Data: -20406
       - m_Data: -1336
-      - m_Data: 45616
+      - m_Data: 45628
+      - m_Data: 45684
+      - m_Data: 45878
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1258,9 +1268,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 186.2684, y: 126.0728, z: -0.00033569336}
+    m_Target: {x: 218.73405, y: 48.91525, z: -1.0006104}
     speed: 2
-    m_Value: {x: 186.2684, y: 126.0728, z: -0.00033569336}
+    m_Value: {x: 218.73405, y: 48.91525, z: -1.0006104}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1310,9 +1320,9 @@ MonoBehaviour:
     speed: 2
     m_Value: {x: 0, y: 0, z: 0, w: 1}
   m_Size:
-    m_Target: 256.32504
+    m_Target: 102.76331
     speed: 2
-    m_Value: 256.32504
+    m_Value: 102.76331
   m_Ortho:
     m_Target: 1
     speed: 2
@@ -1395,7 +1405,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets
+    - Assets/Scripts
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1405,24 +1415,24 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets
+  - Assets/Scripts
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
     m_IsLocked: 0
   m_LastLocalAssetsSearchArea: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 79}
+    scrollPos: {x: 0, y: 111.33331}
     m_SelectedIDs:
-    - m_Data: 69956
+    - m_Data: 70610
     m_LastClickedID:
-      m_Data: 69956
+      m_Data: 70610
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 69956
-    - m_Data: 69958
-    - m_Data: 69960
-    - m_Data: 69962
+    - m_Data: 70344
+    - m_Data: 70346
+    - m_Data: 70348
+    - m_Data: 70350
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1457,10 +1467,10 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 69956
-    - m_Data: 69958
-    - m_Data: 69960
-    - m_Data: 69962
+    - m_Data: 70344
+    - m_Data: 70346
+    - m_Data: 70348
+    - m_Data: 70350
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:

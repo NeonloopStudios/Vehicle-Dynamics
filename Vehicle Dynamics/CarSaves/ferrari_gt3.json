@@ -9,7 +9,7 @@
         "0.38",
         "-0.24"
     ],
-    "maxSteerAngle": "35.00",
+    "maxSteerAngle": "33.00",
     "steerSpeed": "33.00",
     "steerSpeedNerf": "1.00",
     "steerMaxNerf": "2.80",
@@ -28,8 +28,8 @@
     ],
     "rollGradient": "0.35",
     "extra_ARB": [
-        "0.30",
-        "-0.30"
+        "0.50",
+        "-0.50"
     ],
     "antiDive": "0.25",
     "antiLift": "0.15",
@@ -41,7 +41,7 @@
     "horsepower": "600.00",
     "redline_rpm": "8500.00",
     "idle_rpm": "1250.00",
-    "engine_inertia": "0.18",
+    "engine_inertia": "0.04",
     "engine_friction": "0.05",
     "finalDrive": "4.19",
     "reverseRatio": "-3.15",
@@ -63,7 +63,7 @@
     "cl": "-1.95",
     "cd": "0.33",
     "frontalAreaOverride": "0.00",
-    "aeroBalance_f": "0.25",
+    "aeroBalance_f": "0.2",
     "aero_sensitivity": [
         "120.00",
         "75.00"

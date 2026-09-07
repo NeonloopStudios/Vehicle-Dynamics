@@ -123,6 +123,14 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject[] tireSound;
     public AudioSource windSound;
     public TMP_Text basicText;
+    public Image[] tireImg = new Image[4];
+    public TMP_Text speedText;
+    public TMP_Text gearText;
+    public TMP_Text rpmText;
+    public Slider rpmSlider;
+    public Slider throttleSlider;
+    public Slider brakeSlider;
+    public GameObject[] tireDirImg = new GameObject[2];
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -153,6 +161,7 @@ public class VehicleDynamics : MonoBehaviour
     float[] wheelTorque = new float[4];
     float[] wheelSpeed = new float[4];
     float steerAngle; //deg; positive is right
+    float[] splitSteerAngle = new float[2];
     float[] prev_vel_ang = new float[4]; //the previous angular velocity of each tire
     [Range(0,1)] float throttle;
     [Range(0,1)] float brake;
@@ -173,6 +182,8 @@ public class VehicleDynamics : MonoBehaviour
     float autoshift_t;
     int camIndex;
     int shellNr;
+    int tireDisplayMode; //0 for grip
+    float UI_timer;
 
     //PID Force
     [Header("PID Force")]
@@ -253,7 +264,15 @@ public class VehicleDynamics : MonoBehaviour
         CameraPositioner();
 
         //UI
-        UI_manager();
+        if(UI_timer < 0)
+        {
+            UI_manager();
+            UI_timer = 0.15f;
+        }
+        else
+        {
+            UI_timer -= Time.deltaTime;
+        }
 
         Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr, track_tire));
@@ -593,6 +612,7 @@ public class VehicleDynamics : MonoBehaviour
         int sign = ((steerAngle < 0 && i == 0) || (steerAngle >= 0 && i == 1)) ? -1 : 1;
         float newCot = steerCot + 0.5f * ackermann * sign;
         float steerAng = Mathf.Atan(1 / newCot) * Mathf.Rad2Deg * Mathf.Sign(steerAngle);
+        splitSteerAngle[i] = steerAng;
 
         float angle = 90 - steerAng; //convert to trigo circle
         angle = angle * Mathf.Deg2Rad;
@@ -1415,5 +1435,58 @@ public class VehicleDynamics : MonoBehaviour
         basicText.text = (trueAccel.magnitude / g).ToString("F2") + " g \n";
         basicText.text += (localVel.magnitude * ToKph).ToString("F1") + " km/h \n";
         basicText.text += gear + " gr  |  " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm \n";
+
+        //Pane Central
+        for(int i=0; i<tireImg.Length; i++)
+        {
+            Color green;
+            ColorUtility.TryParseHtmlString("#00DE0A", out green);
+            green.a = 0.5f;
+            Color yellow;
+            ColorUtility.TryParseHtmlString("#FAB500", out yellow);
+            yellow.a = 0.55f;
+
+            Color col = Color.white;
+            float val = 0;
+
+            if(tireDisplayMode == 0 && !float.IsNaN(gripScaling[i]))
+            {
+                val = gripScaling[i] * 100;
+                col = (val<=100) ? green : yellow;
+            }
+
+            tireImg[i].color = col;
+            tireImg[i].gameObject.transform.GetChild(0).GetComponent<TMP_Text>().text = val.ToString("F0");
+
+            if (i < 2)
+            {
+                Vector3 rot = tireDirImg[i].transform.rotation.eulerAngles;
+                tireDirImg[i].transform.rotation = Quaternion.Euler(new Vector3(rot.x, rot.y, -splitSteerAngle[i]));
+            }
+        }
+
+        //Pane Left
+        speedText.text = (localVel.magnitude * ToKph).ToString("F1") + " km/h";
+        string gr = gear + "th";
+        if(gear == -1) gr = "R";
+        if(gear == 0) gr = "N";
+        if(gear == 1) gr = "1st";
+        if(gear == 2) gr = "2nd";
+        if(gear == 3) gr = "3rd";
+        gearText.text = (is_EV) ? "" : gr;
+        rpmText.text = (engineSpeed[4] * ToRpm).ToString("F2") + " rpm";
+        rpmSlider.value = (is_EV) ? (engineSpeed[4] * ToRpm) / rated_rpm : (engineSpeed[4] * ToRpm) / redline_rpm;
+        Color white;
+        ColorUtility.TryParseHtmlString("#FFFFFF", out white);
+        white.a = 0.5f;
+        Color red;
+        ColorUtility.TryParseHtmlString("#FF4142", out red);
+        red.a = 0.5f;
+        Color clr = (!is_EV && engineSpeed[4] * ToRpm >= optimalRPM) ? red : white;
+        rpmSlider.transform.Find("Fill Area/Fill").GetComponent<Image>().color = clr;
+
+        //Pane Right
+        throttleSlider.value = throttle;
+        brakeSlider.value = brake;
     }
 }

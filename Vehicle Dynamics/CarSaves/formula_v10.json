@@ -41,19 +41,19 @@
     "horsepower": "865.00",
     "redline_rpm": "19500.00",
     "idle_rpm": "4100.00",
-    "engine_inertia": "0.11",
+    "engine_inertia": "0.005",
     "engine_friction": "0.03",
     "finalDrive": "5.80",
     "reverseRatio": "-2.53",
     "gearRatio": [
         "0.00",
         "2.57",
-        "2.06",
-        "1.76",
-        "1.52",
+        "1.95",
+        "1.65",
         "1.38",
-        "1.26",
-        "1.16"
+        "1.18",
+        "1.02",
+        "0.85"
     ],
     "drive": 1,
     "lockDifferential": false,
@@ -72,7 +72,7 @@
             "pos": [
                 "",
                 "1.40",
-                "-3.25"
+                "-3.4"
             ],
             "rot": [
                 "",
