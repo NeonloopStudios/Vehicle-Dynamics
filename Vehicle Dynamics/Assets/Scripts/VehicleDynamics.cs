@@ -1433,8 +1433,8 @@ public class VehicleDynamics : MonoBehaviour
     void UI_manager()
     {
         basicText.text = (trueAccel.magnitude / g).ToString("F2") + " g \n";
-        basicText.text += (localVel.magnitude * ToKph).ToString("F1") + " km/h \n";
-        basicText.text += gear + " gr  |  " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm \n";
+        //basicText.text += (localVel.magnitude * ToKph).ToString("F1") + " km/h \n";
+        //basicText.text += gear + " gr  |  " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm \n";
 
         //Pane Central
         for(int i=0; i<tireImg.Length; i++)
