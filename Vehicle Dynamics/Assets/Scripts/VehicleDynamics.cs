@@ -39,6 +39,7 @@ public class VehicleDynamics : MonoBehaviour
     public bool saveCar;
     public string carToLoad;
     public bool loadCar;
+    public bool resetTimes;
 
     [Header("Chassis & Mass")]
     public string carName;
@@ -131,6 +132,10 @@ public class VehicleDynamics : MonoBehaviour
     public Slider throttleSlider;
     public Slider brakeSlider;
     public GameObject[] tireDirImg = new GameObject[2];
+    public GameObject gBall;
+    public TMP_Text gText;
+    public TMP_Text lapText;
+    public TMP_Text pbText;
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -170,7 +175,7 @@ public class VehicleDynamics : MonoBehaviour
     float brakeBias_r;
     float aeroBalance_r;
     int gear; //-1 for reverse, 0 for neutral
-    float[] engineSpeed = new float[5]; //only value with index 4 is true engine speed
+    float[] engineSpeed = new float[6]; //index 4 is eng spd from wheels; index 5 is final chosen eng spd
     int not_stat;
     float[] gripScaling = new float[4]; //for the finite grip circle
     int saveGear;
@@ -184,6 +189,9 @@ public class VehicleDynamics : MonoBehaviour
     int shellNr;
     int tireDisplayMode; //0 for grip
     float UI_timer;
+    float lap_timer;
+    float thisLap = -1;
+    float[] prevLap = new float[2];
 
     //PID Force
     [Header("PID Force")]
@@ -274,7 +282,19 @@ public class VehicleDynamics : MonoBehaviour
             UI_timer -= Time.deltaTime;
         }
 
-        Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
+        //Lap Timer
+        if(thisLap >= 0) thisLap += Time.deltaTime;
+        if(lap_timer < 0)
+        {
+            LapTimer();
+            lap_timer = 0.035f;
+        }
+        else
+        {
+            lap_timer -= Time.deltaTime;
+        }
+
+        //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[5] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr, track_tire));
     }
 
@@ -442,31 +462,43 @@ public class VehicleDynamics : MonoBehaviour
         prevLocalVel = localVel;
 
         //Local angular acceleration
-        trueAccel = Vector3.Lerp(trueAccel, (rb.linearVelocity - prevGlobalVel) / Time.fixedDeltaTime, 0.03f);
+        trueAccel = Vector3.Lerp(trueAccel, transform.InverseTransformDirection(rb.linearVelocity - prevGlobalVel) / Time.fixedDeltaTime, 0.03f);
         prevGlobalVel = rb.linearVelocity;
     }
 
     void UpdateValues()
     {
-        //Engine speeds in gear
+        //Engine speeds in gear, calculated from wheel spin
         for(int i=0; i<4; i++)
         {
-            engineSpeed[i] = Mathf.Lerp(engineSpeed[i], EngineSpeed(i), 0.1f);
+            engineSpeed[i] = Mathf.Lerp(engineSpeed[i], EngineSpeed(wheelSpeed[i]), 0.1f);
         }
-        if (!engineOn)
+
+        //Choose correct engine speed
+        if (engineOn && gear!=0)
         {
-            engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 0, 0.02f);
-            if(engineSpeed[4] < 0.02f * idle_rpm / ToRpm) engineSpeed[4] = 0;
+            engineSpeed[5] = engineSpeed[4];
+            
+            if(brake > 0.3f)
+            {
+                float wheelSpd = localVel.z / (tireDiam * 0.5f);
+                engineSpeed[5] = EngineSpeed(wheelSpd);
+            }
+        }
+        else
+        {
+            engineSpeed[5] = Mathf.Lerp(engineSpeed[5], 0, 0.02f);
+            if(engineSpeed[5] < 0.02f * idle_rpm / ToRpm) engineSpeed[5] = 0;
         }
 
         //Neutral revving
         if (!is_EV && gear == 0 && engineOn)
         {
             float redline_spd = redline_rpm / ToRpm;
-            float eval = engineSpeed[4] / redline_spd;
-            if(engineSpeed[4] < idle_rpm / ToRpm) engineSpeed[4] = Mathf.Lerp(engineSpeed[4], 1.01f * idle_rpm / ToRpm, 0.2f);
-            float rev_tor = throttle * shaftpower * 1000 * PowerCurve.Evaluate(eval) / engineSpeed[4];
-            if(engineSpeed[4] > redline_spd) rev_tor = 0;
+            float eval = engineSpeed[5] / redline_spd;
+            if(engineSpeed[5] < idle_rpm / ToRpm) engineSpeed[5] = Mathf.Lerp(engineSpeed[5], 1.01f * idle_rpm / ToRpm, 0.2f);
+            float rev_tor = throttle * shaftpower * 1000 * PowerCurve.Evaluate(eval) / engineSpeed[5];
+            if(engineSpeed[5] > redline_spd) rev_tor = 0;
 
             float tor_red = shaftpower * PowerCurve.Evaluate(1) * 1000 / redline_spd;
             float eng_br = engine_friction * tor_red * eval;
@@ -474,7 +506,7 @@ public class VehicleDynamics : MonoBehaviour
             float torque = rev_tor - eng_br;
             float accel = torque / engine_inertia;
 
-            engineSpeed[4] = engineSpeed[4] + accel * Time.deltaTime;
+            engineSpeed[5] = engineSpeed[5] + accel * Time.deltaTime;
         }
     }
 
@@ -537,7 +569,7 @@ public class VehicleDynamics : MonoBehaviour
             if(contactForce[i].y < 0.05f * sprungMass) col = Color.white;
 
             RaycastHit hit;
-            if (Physics.Raycast(origin, direction, out hit, tireDiam/2) && hit.transform != this.transform)
+            if (Physics.Raycast(origin, direction, out hit, tireDiam/2) && hit.transform != this.transform && hit.transform.gameObject.layer != 6)
             {   
                 Debug.DrawRay(origin, direction * tireDiam/2, Color.red);
                 Debug.DrawRay(origin, direction * hit.distance, col);
@@ -621,19 +653,19 @@ public class VehicleDynamics : MonoBehaviour
         return fwd.normalized;
     }
 
-    float EngineSpeed(int i)
+    float EngineSpeed(float wheelSpd)
     {
         float eng_spd = 0;
         float shaft_spd = 0; //driveshaft angular velocity, for ICE
         
         if (is_EV)
         {
-            eng_spd = wheelSpeed[i] * finalDrive;
+            eng_spd = wheelSpd * finalDrive;
             if(gear == -1) eng_spd *= reverseRatio;
         }
         else
         {
-            shaft_spd = wheelSpeed[i] * finalDrive;
+            shaft_spd = wheelSpd * finalDrive;
 
             if(gear == -1)
             {
@@ -945,7 +977,7 @@ public class VehicleDynamics : MonoBehaviour
             gear++;
             shift_t = 0;
         }
-        float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[4] * gearRatio[gear-1] / gearRatio[gear];
+        float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[5] * gearRatio[gear-1] / gearRatio[gear];
         if ((!is_EV || gear == 0) && Downshift.WasPressedThisFrame() && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && !handbrake && shift_t > shift_speed)
         {
             gear--;
@@ -979,6 +1011,11 @@ public class VehicleDynamics : MonoBehaviour
                 car = "formula_v10";
             }
             FromCarData(car);
+
+            if(gear!=0) gear = gearRatio.Length - 1;
+            prevLap[1] = 0;
+            prevLap[0] = 0;
+            thisLap = -1;
         }
     }
 
@@ -1297,9 +1334,9 @@ public class VehicleDynamics : MonoBehaviour
                     vol_for_pitch += add;
                 }
             }
-            if(Mathf.Abs(wheelTorque[i]) < 1) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 6);
+            if(Mathf.Abs(wheelTorque[i]) < 1) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 5);
 
-            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 10, 0.2f);
+            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 5, 0.2f);
             audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
             audio.clip = surfaces[surfaceNr].tire_noise;
 
@@ -1310,7 +1347,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Wind Noise
-        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.2f) * sfx_volume / 200);
+        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.17f) * sfx_volume / 145);
         if(!windSound.isPlaying) windSound.Play();
     }
 
@@ -1358,21 +1395,22 @@ public class VehicleDynamics : MonoBehaviour
         autoshift_t += Time.deltaTime;
         
         if(gear < 1) return;
-        
-        float eng_spd_post_usfht = (gear >= gearRatio.Length-1) ? 0 : engineSpeed[4] * gearRatio[gear+1] / gearRatio[gear];
-        float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[4] * gearRatio[gear-1] / gearRatio[gear];
 
-        if((Mathf.Abs(eng_spd_post_usfht * ToRpm - optimalRPM) < Mathf.Abs(engineSpeed[4] * ToRpm - optimalRPM) || engineSpeed[4] * ToRpm > 0.99f * redline_rpm) && gear > 0 && gear < gearRatio.Length-1 && !handbrake && autoshift_t > shift_speed)
+        float engSpd = engineSpeed[5];
+        float eng_spd_post_usfht = (gear >= gearRatio.Length-1) ? 0 : engSpd * gearRatio[gear+1] / gearRatio[gear];
+        float eng_spd_post_dsfht = (gear < 2) ? 0 : engSpd * gearRatio[gear-1] / gearRatio[gear];
+
+        if((Mathf.Abs(eng_spd_post_usfht * ToRpm - optimalRPM) < Mathf.Abs(engSpd * ToRpm - optimalRPM) || engSpd * ToRpm > 0.99f * redline_rpm) && gear > 0 && gear < gearRatio.Length-1 && !handbrake && autoshift_t > shift_speed)
         {
             gear++;
             autoshift_t = 0;
         }
-        else if(Mathf.Abs(eng_spd_post_dsfht * ToRpm - optimalRPM) < Mathf.Abs(engineSpeed[4] * ToRpm - optimalRPM) && !handbrake && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && autoshift_t > shift_speed)
+        else if(Mathf.Abs(eng_spd_post_dsfht * ToRpm - optimalRPM) < Mathf.Abs(engSpd * ToRpm - optimalRPM) && !handbrake && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && autoshift_t > shift_speed)
         {
             gear--;
             autoshift_t = 0;
         }
-        Debug.Log(optimalRPM);
+        //Debug.Log(optimalRPM);
     }
 
     void CameraPositioner()
@@ -1432,9 +1470,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void UI_manager()
     {
-        basicText.text = (trueAccel.magnitude / g).ToString("F2") + " g \n";
-        //basicText.text += (localVel.magnitude * ToKph).ToString("F1") + " km/h \n";
-        //basicText.text += gear + " gr  |  " + (engineSpeed[4] * ToRpm).ToString("F2") + " rpm \n";
+        basicText.text = "";
 
         //Pane Central
         for(int i=0; i<tireImg.Length; i++)
@@ -1474,19 +1510,77 @@ public class VehicleDynamics : MonoBehaviour
         if(gear == 2) gr = "2nd";
         if(gear == 3) gr = "3rd";
         gearText.text = (is_EV) ? "" : gr;
-        rpmText.text = (engineSpeed[4] * ToRpm).ToString("F2") + " rpm";
-        rpmSlider.value = (is_EV) ? (engineSpeed[4] * ToRpm) / rated_rpm : (engineSpeed[4] * ToRpm) / redline_rpm;
+        rpmText.text = (engineSpeed[5] * ToRpm).ToString("F0") + " rpm";
+        rpmSlider.value = (is_EV) ? (engineSpeed[5] * ToRpm) / rated_rpm : (engineSpeed[5] * ToRpm) / redline_rpm;
         Color white;
         ColorUtility.TryParseHtmlString("#FFFFFF", out white);
         white.a = 0.5f;
         Color red;
         ColorUtility.TryParseHtmlString("#FF4142", out red);
         red.a = 0.5f;
-        Color clr = (!is_EV && engineSpeed[4] * ToRpm >= optimalRPM) ? red : white;
+        Color clr = (!is_EV && engineSpeed[5] * ToRpm >= optimalRPM) ? red : white;
         rpmSlider.transform.Find("Fill Area/Fill").GetComponent<Image>().color = clr;
 
         //Pane Right
         throttleSlider.value = throttle;
         brakeSlider.value = brake;
+        float bg_width = 45;
+        float scaling = 0.5f * bg_width / (g * 1.42f * brakeTarget_g);
+        gBall.transform.localPosition = new Vector3(Mathf.Clamp(-trueAccel.x * scaling, -bg_width/2.1f, bg_width/2.1f), Mathf.Clamp(-trueAccel.z * scaling, -bg_width/2.1f, bg_width/2.1f), 0);
+        gText.text = (trueAccel.magnitude / g).ToString("F2") + " g";
+    }
+
+    void LapTimer()
+    {    
+        float newLapDelay = 4;
+        lapText.text = (thisLap > newLapDelay || prevLap[0] < 0) ? TimeToString(thisLap) : (prevLap[0] > 1) ? TimeToString(prevLap[0]) : "--:--.--";
+        
+        int lap = 0;
+        if(thisLap < newLapDelay) lap = 1;
+        pbText.text = (prevLap[lap] > 1) ? TimeToString(prevLap[lap]) : "--:--.--";
+        pbText.text += "\n";
+
+        float best = PlayerPrefs.GetFloat("best_lap_" + carName);
+        pbText.text += (best > 1) ? TimeToString(best) : "--:--.--";
+
+        if (resetTimes)
+        {
+            resetTimes = false;
+            thisLap = -1;
+            prevLap[0] = 0;
+            prevLap[1] = 0;
+            PlayerPrefs.SetFloat("best_lap_" + carName, 0f);
+        }
+    }
+
+    string TimeToString(float time)
+    {
+        if(time <= 0) return "NaN";
+        
+        int min = (int)time / 60;
+        int sec = 10 * (int)(time - min*60) / 10;
+        int deci = 10 * (int)((time - min*60 - sec) * 1000) / 10;
+
+        string s = (sec < 10) ? "0" : "";
+        s += sec.ToString();
+        string d = (deci < 100) ? ((deci < 10) ? "00" : "0") : "";
+        d += deci.ToString();
+        
+        return min.ToString() + ":" + s + "." + d;
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if(other.gameObject.tag == "Finish")
+        {
+            if(thisLap > 0 && (PlayerPrefs.GetFloat("best_lap_" + carName) > thisLap || PlayerPrefs.GetFloat("best_lap_" + carName) <= 0))
+            {
+                PlayerPrefs.SetFloat("best_lap_" + carName, thisLap);
+            }
+            
+            prevLap[1] = prevLap[0];
+            prevLap[0] = thisLap;
+            thisLap = 0;
+        }
     }
 }

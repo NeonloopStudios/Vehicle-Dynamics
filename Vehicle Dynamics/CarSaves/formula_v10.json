@@ -12,7 +12,7 @@
     "maxSteerAngle": "20.00",
     "steerSpeed": "35.00",
     "steerSpeedNerf": "1.20",
-    "steerMaxNerf": "1.40",
+    "steerMaxNerf": "1.60",
     "shellName": "ferrari_f2004",
     "tireDiam": "0.52",
     "tire_k": "250000.00",
@@ -28,8 +28,8 @@
     ],
     "rollGradient": "0.20",
     "extra_ARB": [
-        "0.00",
-        "0.00"
+        "0.20",
+        "-0.20"
     ],
     "antiDive": "0.40",
     "antiLift": "0.25",
@@ -57,12 +57,12 @@
     ],
     "drive": 1,
     "lockDifferential": false,
-    "brakeTarget_g": "7.00",
+    "brakeTarget_g": "3.50",
     "brakeBias_f": "0.56",
     "cl": "-3.00",
     "cd": "0.60",
     "frontalAreaOverride": "0.00",
-    "aeroBalance_f": "0.35",
+    "aeroBalance_f": "0.30",
     "aero_sensitivity": [
         "350.00",
         "170.00"
