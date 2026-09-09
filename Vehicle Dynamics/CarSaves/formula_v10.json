@@ -23,8 +23,8 @@
     "ackermann_percent": "-0.45",
     "wheelMass": "20.00",
     "fq": [
-        "3.00",
-        "3.20"
+        "3.10",
+        "3.30"
     ],
     "rollGradient": "0.20",
     "extra_ARB": [
@@ -59,8 +59,8 @@
     "lockDifferential": false,
     "brakeTarget_g": "3.50",
     "brakeBias_f": "0.56",
-    "cl": "-3.00",
-    "cd": "0.60",
+    "cl": "-7.50",
+    "cd": "0.65",
     "frontalAreaOverride": "0.00",
     "aeroBalance_f": "0.30",
     "aero_sensitivity": [

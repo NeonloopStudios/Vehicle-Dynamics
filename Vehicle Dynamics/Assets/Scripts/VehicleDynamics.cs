@@ -769,7 +769,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             float redline_spd = redline_rpm / ToRpm;
             float eval = spd / redline_spd;
-            dr_tor = (spd==0) ? 0 : shaftpower * 2000 * PowerCurve.Evaluate(eval) * factor / spd;
+            dr_tor = (spd==0) ? 0 : shaftpower * 2200 * PowerCurve.Evaluate(eval) * factor / spd;
             dr_tor *= (gear == -1) ? Mathf.Abs(reverseRatio) : gearRatio[gear];
 
             //Cap angular speed
