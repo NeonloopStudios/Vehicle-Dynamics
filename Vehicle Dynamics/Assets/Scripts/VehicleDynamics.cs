@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.VFX;
 
 [System.Serializable]
 public class Surface
@@ -136,6 +137,7 @@ public class VehicleDynamics : MonoBehaviour
     public TMP_Text gText;
     public TMP_Text lapText;
     public TMP_Text pbText;
+    public ParticleSystem[] tireFumes;
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -251,8 +253,9 @@ public class VehicleDynamics : MonoBehaviour
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
 
-        //Sound Effects playing
+        //Sound and Visual Effects
         SoundEffects();
+        VisualEffects();
 
         if (saveCar)
         {
@@ -769,7 +772,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             float redline_spd = redline_rpm / ToRpm;
             float eval = spd / redline_spd;
-            dr_tor = (spd==0) ? 0 : shaftpower * 2200 * PowerCurve.Evaluate(eval) * factor / spd;
+            dr_tor = (spd==0) ? 0 : shaftpower * 2500 * PowerCurve.Evaluate(eval) * factor / spd;
             dr_tor *= (gear == -1) ? Mathf.Abs(reverseRatio) : gearRatio[gear];
 
             //Cap angular speed
@@ -811,7 +814,7 @@ public class VehicleDynamics : MonoBehaviour
             br_tor = br_tor * brakeBias_r;
         }
         br_tor = br_tor * Mathf.Sign(wheelSpeed[i]);
-        if(wheelSpeed[i] < 10) br_tor = br_tor * Mathf.Pow(Mathf.Abs(wheelSpeed[i]) / 10, 2);
+        //if(wheelSpeed[i] < 10) br_tor = br_tor * Mathf.Pow(Mathf.Abs(wheelSpeed[i]) / 10, 2);
 
         return dr_tor - br_tor;
     }
@@ -831,8 +834,14 @@ public class VehicleDynamics : MonoBehaviour
         float inertia = 0.5f * wheelMass * Mathf.Pow(tireDiam/2, 2);
         if(float.IsNaN(torque)) torque = 0;
 
+        //Find inertia
+        float inert = inertia;
+        if(drive == driveType.FWD && i < 2) inert += engine_inertia/2;
+        if(drive == driveType.RWD && i > 1) inert += engine_inertia/2;
+        if(drive == driveType.AWD || drive == driveType.EWD) inert += engine_inertia/4;
+
         //Integrate
-        accel_ang = torque / (inertia + engine_inertia);
+        accel_ang = torque / inert;
         vel_ang = prev_vel_ang[i] + accel_ang * Time.fixedDeltaTime;
 
         //Limit speed to rated rpm / redline
@@ -1581,6 +1590,42 @@ public class VehicleDynamics : MonoBehaviour
             prevLap[1] = prevLap[0];
             prevLap[0] = thisLap;
             thisLap = 0;
+        }
+    }
+
+    void VisualEffects()
+    {   
+        for(int i=0; i<4; i++)
+        {   
+            Vector3 pos = new Vector3(0, tireDiam/2, 0);
+
+            if(i < 2)
+            {
+                pos += new Vector3(0, 0, wheelbase/2);
+            }
+            else
+            {
+                pos += new Vector3(0, 0, -wheelbase/2);
+            }
+            if(i % 2 == 0)
+            {
+                pos += new Vector3(-trackwidth/2, 0, 0);
+            }
+            else
+            {
+                pos += new Vector3(trackwidth/2, 0, 0);
+            }
+            tireFumes[i].gameObject.transform.localPosition = pos;
+
+            float threshold = 1.23f;
+            if(gripScaling[i] > threshold && (localVel.magnitude > 10 || wheelTorque[i] > 50))
+            {
+                tireFumes[i].Play();
+            }
+            else
+            {
+                tireFumes[i].Stop();
+            }
         }
     }
 }
