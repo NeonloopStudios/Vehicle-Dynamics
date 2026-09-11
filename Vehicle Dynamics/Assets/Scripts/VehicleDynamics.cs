@@ -98,8 +98,8 @@ public class VehicleDynamics : MonoBehaviour
     [Range(0,1)] public float brakeBias_f; //front, fraction
 
     [Header("Aerodynamics")]
-    public float cl; //negative for downforce
     public float cd;
+    public float ratio_LD; //negative for downforce
     public float frontalAreaOverride; //override the normal calculations, in m^2
     [Range(0,1)] public float aeroBalance_f; //front, fraction
     public float[] aero_sensitivity;
@@ -215,6 +215,8 @@ public class VehicleDynamics : MonoBehaviour
     InputAction Downshift;
     InputAction Handbrake;
     InputAction CarChange;
+    InputAction NextCam;
+    InputAction PrevCam;
 
     void Awake(){
         FileHandler.CreateDirectory();
@@ -230,6 +232,8 @@ public class VehicleDynamics : MonoBehaviour
         Downshift = playerInput.actions.FindAction("Downshift");
         Handbrake = playerInput.actions.FindAction("Handbrake");
         CarChange = playerInput.actions.FindAction("CarChange");
+        NextCam = playerInput.actions.FindAction("NextCam");
+        PrevCam = playerInput.actions.FindAction("PrevCam");
     }
 
     void Start()
@@ -455,6 +459,19 @@ public class VehicleDynamics : MonoBehaviour
 
         //Instantiate and scale shell
         if(Application.isPlaying) ShellScaler();
+
+        //Camera Positions from shell
+        CamPos[] tempCamPos = shells[shellNr].shell.GetComponent<ShellHandler>().camPositions;
+        camPos = new CamPos[tempCamPos.Length];
+        for(int i=0; i<tempCamPos.Length; i++)
+        {
+            Vector3 pos = CamPosHandler.FromCamPos(tempCamPos[i], 0);
+            Vector3 rot = CamPosHandler.FromCamPos(tempCamPos[i], 1);
+
+            pos = new Vector3(pos.x * trackwidth, pos.y * height, pos.z * wheelbase);
+
+            camPos[i] = CamPosHandler.ToCamPos(pos, rot, 3);
+        }
     }
 
     void Instruments()
@@ -1006,6 +1023,30 @@ public class VehicleDynamics : MonoBehaviour
             gear = saveGear;
         }
 
+        //Camera Change
+        if (NextCam.WasPressedThisFrame())
+        {
+            if(camIndex < camPos.Length - 1)
+            {
+                camIndex++;
+            }
+            else
+            {
+                camIndex = 0;
+            }
+        }
+        if (PrevCam.WasPressedThisFrame())
+        {
+            if(camIndex > 0)
+            {
+                camIndex--;
+            }
+            else
+            {
+                camIndex = camPos.Length-1;
+            }
+        }
+
         //Testing, car change
         if (CarChange.WasPressedThisFrame())
         {
@@ -1109,7 +1150,7 @@ public class VehicleDynamics : MonoBehaviour
         float opt_pos = tireDiam / 2;
 
         float cd_axle = percent * cd;
-        float cl_axle = percent * cl * (1 - aero_sensitivity[axle] * Mathf.Pow(rideHeight - opt_pos, 2));
+        float cl_axle = 1.5f * percent * (ratio_LD * cd) * (1 - aero_sensitivity[axle] * Mathf.Pow(rideHeight - opt_pos, 2));
         
         Vector3 drag = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cd_axle * -transform.forward;
         Vector3 lift = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cl_axle * transform.up;
@@ -1195,21 +1236,14 @@ public class VehicleDynamics : MonoBehaviour
         data.brakeBias_f = brakeBias_f.ToString("F" + dig.ToString());
 
         //Aerodynamics
-        data.cl = cl.ToString("F" + dig.ToString());
         data.cd = cd.ToString("F" + dig.ToString());
+        data.ratio_LD = ratio_LD.ToString("F" + dig.ToString());
         data.frontalAreaOverride = frontalAreaOverride.ToString("F" + dig.ToString());
         data.aeroBalance_f = aeroBalance_f.ToString("F" + dig.ToString());
         data.aero_sensitivity = new string[aero_sensitivity.Length];
         for (int i=0; i<aero_sensitivity.Length; i++)
         {
             data.aero_sensitivity[i] = aero_sensitivity[i].ToString("F" + dig.ToString());
-        }
-
-        //Camera
-        data.camPos = new CamPos[camPos.Length];
-        for(int i=0; i<camPos.Length; i++)
-        {
-            data.camPos[i] = camPos[i];
         }
 
         FileHandler.SaveCar(data);
@@ -1286,20 +1320,13 @@ public class VehicleDynamics : MonoBehaviour
         brakeBias_f = float.Parse(data.brakeBias_f);
 
         //Aerodynamics
-        cl = float.Parse(data.cl);
         cd = float.Parse(data.cd);
+        ratio_LD = float.Parse(data.ratio_LD);
         frontalAreaOverride = float.Parse(data.frontalAreaOverride);
         aeroBalance_f = float.Parse(data.aeroBalance_f);
         for (int i=0; i<aero_sensitivity.Length; i++)
         {
             aero_sensitivity[i] = float.Parse(data.aero_sensitivity[i]);
-        }
-
-        //Camera
-        camPos = new CamPos[data.camPos.Length];
-        for(int i=0; i<camPos.Length; i++)
-        {
-            camPos[i] = data.camPos[i];
         }
 
         VehicleSetUp();
@@ -1356,7 +1383,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Wind Noise
-        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.17f) * sfx_volume / 145);
+        windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.17f) * sfx_volume / 200);
         if(!windSound.isPlaying) windSound.Play();
     }
 
@@ -1424,8 +1451,8 @@ public class VehicleDynamics : MonoBehaviour
 
     void CameraPositioner()
     {
-        Vector3 pos = FromCamPos(camPos[camIndex], 0);
-        Vector3 rot = FromCamPos(camPos[camIndex], 1);
+        Vector3 pos = CamPosHandler.FromCamPos(camPos[camIndex], 0);
+        Vector3 rot = CamPosHandler.FromCamPos(camPos[camIndex], 1);
 
         if(camIndex == 0)
         {
@@ -1436,46 +1463,6 @@ public class VehicleDynamics : MonoBehaviour
         cam.transform.localPosition = pos;
         cam.transform.localEulerAngles = rot;
     }
-
-    //op 0 means pos; op 1 means rot
-    Vector3 FromCamPos(CamPos data, int op)
-    {
-        if (op == 0)
-        {
-            for(int i=0; i<3; i++)
-            {
-                if(data.pos[i] == "" || data.pos[i] == null) data.pos[i] = "0";
-            }
-
-            return new Vector3(float.Parse(data.pos[0]), float.Parse(data.pos[1]), float.Parse(data.pos[2]));
-        }
-        if (op == 1)
-        {
-            for(int i=0; i<3; i++)
-            {
-                if(data.rot[i] == "" || data.rot[i] == null) data.rot[i] = "0";
-            }
-
-            return new Vector3(float.Parse(data.rot[0]), float.Parse(data.rot[1]), float.Parse(data.rot[2]));
-        }
-        
-        return Vector3.zero;
-    }
-
-    // CamPos ToCamPos(Vector3 pos, Vector3 rot, int dig)
-    // {
-    //     CamPos data = new CamPos();
-
-    //     data.pos[0] = pos.x.ToString("F" + dig.ToString());
-    //     data.pos[1] = pos.y.ToString("F" + dig.ToString());
-    //     data.pos[2] = pos.z.ToString("F" + dig.ToString());
-
-    //     data.rot[0] = rot.x.ToString("F" + dig.ToString());
-    //     data.rot[1] = rot.y.ToString("F" + dig.ToString());
-    //     data.rot[2] = rot.z.ToString("F" + dig.ToString());
-
-    //     return data;
-    // }
 
     void UI_manager()
     {

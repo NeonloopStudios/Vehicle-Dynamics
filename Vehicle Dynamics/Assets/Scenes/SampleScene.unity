@@ -541,7 +541,7 @@ Transform:
   m_GameObject: {fileID: 79447989}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 3, z: -1.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2488,7 +2488,7 @@ Transform:
   m_GameObject: {fileID: 588978139}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9063079, z: -0, w: 0.42261827}
-  m_LocalPosition: {x: 298.55798, y: -17.185999, z: 529.087}
+  m_LocalPosition: {x: 275.592, y: -15.864001, z: 488.388}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2776,8 +2776,8 @@ MonoBehaviour:
   lockDifferential: 0
   brakeTarget_g: 3
   brakeBias_f: 0.54
-  cl: -1.95
   cd: 0.33
+  ratio_LD: 0
   frontalAreaOverride: 0
   aeroBalance_f: 0.25
   aero_sensitivity:
@@ -2812,13 +2812,53 @@ MonoBehaviour:
   camMoveCoeff: {x: 2.9, y: 1.47}
   camPos:
   - pos:
-    - 
-    - 
-    - 
+    - 0.000
+    - 0.000
+    - 0.000
     rot:
-    - 
-    - 
-    - 
+    - 0.000
+    - 0.000
+    - 0.000
+  - pos:
+    - -0.323
+    - 0.906
+    - 0.128
+    rot:
+    - 10.000
+    - 0.000
+    - 0.000
+  - pos:
+    - 0.000
+    - 1.183
+    - 0.497
+    rot:
+    - 5.000
+    - 0.000
+    - 0.000
+  - pos:
+    - 0.000
+    - 1.122
+    - -0.710
+    rot:
+    - 5.000
+    - 180.000
+    - 0.000
+  - pos:
+    - 0.000
+    - 0.500
+    - 2.365
+    rot:
+    - 0.000
+    - 0.000
+    - 0.000
+  - pos:
+    - 0.000
+    - 0.500
+    - -2.051
+    rot:
+    - 0.000
+    - 180.000
+    - 0.000
   rb: {fileID: 588978141}
   col: {fileID: 588978142}
   cogShow: {fileID: 496303948}
@@ -3779,18 +3819,6 @@ PrefabInstance:
     - target: {fileID: 3217368677587892807, guid: 6e48c047d51bc7c47a539c3c68a5c65a, type: 3}
       propertyPath: m_IsActive
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3486002339761061596, guid: 6e48c047d51bc7c47a539c3c68a5c65a, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 3486002339761061596, guid: 6e48c047d51bc7c47a539c3c68a5c65a, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 3486002339761061596, guid: 6e48c047d51bc7c47a539c3c68a5c65a, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 3486002339761061596, guid: 6e48c047d51bc7c47a539c3c68a5c65a, type: 3}
       propertyPath: m_LocalPosition.x

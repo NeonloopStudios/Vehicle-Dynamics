@@ -63,12 +63,9 @@ public class CarData
     public string brakeBias_f; //fraction
 
     //Aerodynamics
-    public string cl; //negative for downforce
     public string cd;
+    public string ratio_LD; //negative for downforce
     public string frontalAreaOverride; //override the normal calculations, in m^2
     public string aeroBalance_f; //front, fraction
     public string[] aero_sensitivity;
-
-    //Camera
-    public CamPos[] camPos;
 }

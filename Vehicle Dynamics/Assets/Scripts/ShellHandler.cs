@@ -1,8 +1,32 @@
+using System;
 using UnityEngine;
 
 public class ShellHandler : MonoBehaviour
 {
     public Transform[] wheels = new Transform[4];
+    public CamPos[] camPositions = new CamPos[1];
+    public bool resizeCamPos;
+    public int indexToResize; //-1 for all
+    public string carForResize; //the car on which the camera pos measurements have been taken
+    
+    void Update()
+    {
+        if(Application.isPlaying && resizeCamPos)
+        {
+            if(indexToResize < 0)
+            {
+                for(int i=0; i<camPositions.Length; i++)
+                {
+                    ResizeCameraPos(i, carForResize);
+                }
+            }
+            else if(indexToResize < camPositions.Length)
+            {
+                ResizeCameraPos(indexToResize, carForResize);
+            }
+            resizeCamPos = false;
+        }
+    }
 
     public void ScaleShell(Vector3 scale, Vector3 pos, Vector3 rot)
     {
@@ -39,5 +63,18 @@ public class ShellHandler : MonoBehaviour
         }
 
         wheels[i].localPosition = newPos;
+    }
+
+    void ResizeCameraPos(int index, string car)
+    {
+        CarData data = FileHandler.LoadCar(car);
+        CamPos input = camPositions[index];
+        
+        Vector3 pos = CamPosHandler.FromCamPos(input, 0);
+        Vector3 rot = CamPosHandler.FromCamPos(input, 1);
+
+        pos = new Vector3(pos.x / float.Parse(data.trackwidth), pos.y / float.Parse(data.height), pos.z / float.Parse(data.wheelbase));
+
+        camPositions[index] = CamPosHandler.ToCamPos(pos, rot, 3);
     }
 }

@@ -18,7 +18,7 @@
     "tire_k": "250000.00",
     "tire_damp": "50.00",
     "rolling_resistance": "0.01",
-    "track_tire": "0.60",
+    "track_tire": "0.80",
     "clearance": "0.08",
     "ackermann_percent": "-0.45",
     "wheelMass": "20.00",
@@ -59,26 +59,12 @@
     "lockDifferential": false,
     "brakeTarget_g": "3.50",
     "brakeBias_f": "0.56",
-    "cl": "-8.00",
-    "cd": "0.65",
+    "cd": "1.05",
+    "ratio_LD": "-4.50",
     "frontalAreaOverride": "0.00",
     "aeroBalance_f": "0.30",
     "aero_sensitivity": [
         "350.00",
         "170.00"
-    ],
-    "camPos": [
-        {
-            "pos": [
-                "",
-                "1.40",
-                "-3.4"
-            ],
-            "rot": [
-                "",
-                "",
-                ""
-            ]
-        }
     ]
 }
