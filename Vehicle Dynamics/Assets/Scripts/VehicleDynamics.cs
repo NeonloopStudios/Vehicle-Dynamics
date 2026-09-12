@@ -24,6 +24,13 @@ public class Surface
     public AudioClip tire_noise;
 }
 
+[System.Serializable]
+public class Circuit
+{
+    public string name;
+    public GameObject obj;
+}
+
 public class VehicleDynamics : MonoBehaviour
 {
     //Coordinates (and their 0 point): Z is forward (mid wheelbase), X is right (centerline), Y is up (road surface, when static loaded)
@@ -41,6 +48,7 @@ public class VehicleDynamics : MonoBehaviour
     public string carToLoad;
     public bool loadCar;
     public bool resetTimes;
+    public Circuit[] circuits;
 
     [Header("Chassis & Mass")]
     public string carName;
@@ -178,7 +186,7 @@ public class VehicleDynamics : MonoBehaviour
     int not_stat;
     float[] gripScaling = new float[4]; //for the finite grip circle
     int saveGear;
-    bool engineOn = true;
+    bool engineOn = false;
     Vector2 rideHeight; //first front and then rear
     GameObject currentShell;
     float optimalRPM;
@@ -192,6 +200,9 @@ public class VehicleDynamics : MonoBehaviour
     float thisLap = -1;
     float[] prevLap = new float[2];
     CamPos[] camPos;
+    string circuit_name;
+    int circuit_nr;
+    GameObject circuit_obj;
 
     //PID Force
     [Header("PID Force")]
@@ -215,6 +226,8 @@ public class VehicleDynamics : MonoBehaviour
     InputAction CarChange;
     InputAction NextCam;
     InputAction PrevCam;
+    InputAction CircuitChange;
+    InputAction Ignition;
 
     void Awake(){
         FileHandler.CreateDirectory();
@@ -232,6 +245,8 @@ public class VehicleDynamics : MonoBehaviour
         CarChange = playerInput.actions.FindAction("CarChange");
         NextCam = playerInput.actions.FindAction("NextCam");
         PrevCam = playerInput.actions.FindAction("PrevCam");
+        CircuitChange = playerInput.actions.FindAction("CircuitChange");
+        Ignition = playerInput.actions.FindAction("Ignition");
     }
 
     void Start()
@@ -239,12 +254,7 @@ public class VehicleDynamics : MonoBehaviour
         //FromCarData("formula_v10"); //for test build only
         
         VehicleSetUp();
-        tirePos[0] = restPos[0];
-        tirePos[1] = restPos[0];
-        tirePos[2] = restPos[1];
-        tirePos[3] = restPos[1];
-        for(int i=0; i<4; i++) tireForce[i] = 0;
-        for(int i=0; i<4; i++) tireFwd[i] = transform.forward;
+        ChangeTrack("imola");
     }
 
     void Update()
@@ -280,7 +290,7 @@ public class VehicleDynamics : MonoBehaviour
         if(UI_timer < 0)
         {
             UI_manager();
-            UI_timer = 0.15f;
+            UI_timer = 0.13f;
         }
         else
         {
@@ -361,6 +371,13 @@ public class VehicleDynamics : MonoBehaviour
         rideHeight.y = (tirePos[2] + tirePos[3]) / 2;
         rb.AddForceAtPosition(AeroLoads(aeroBalance_f, rideHeight.x, 0), transform.TransformPoint(FA));
         rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
+
+        //Testing, track change
+        if (CircuitChange.WasPressedThisFrame())
+        {
+            int nr = (circuit_nr < circuits.Length - 1) ? circuit_nr + 1 : 0;
+            ChangeTrack(circuits[nr].name);
+        }
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + wheelTorque[2] + "   " + (contactForce[2].z * tireDiam * 0.5f));
     }
@@ -470,6 +487,26 @@ public class VehicleDynamics : MonoBehaviour
 
             camPos[i] = CamPosHandler.ToCamPos(pos, rot, 3);
         }
+
+        //Set privates
+        if(localVel.magnitude < 5){
+            engineOn = false;
+            gear = 0;
+        }
+        for(int i=0; i<4; i++)
+        {
+            wheelSpeed[i] = 0;
+            wheelTorque[i] = 0;
+        }
+        tirePos[0] = restPos[0];
+        tirePos[1] = restPos[0];
+        tirePos[2] = restPos[1];
+        tirePos[3] = restPos[1];
+        for(int i=0; i<4; i++)
+        {
+            tireForce[i] = 0;
+            tireFwd[i] = transform.forward;
+        }
     }
 
     void Instruments()
@@ -489,7 +526,14 @@ public class VehicleDynamics : MonoBehaviour
         //Engine speeds in gear, calculated from wheel spin
         for(int i=0; i<4; i++)
         {
-            engineSpeed[i] = Mathf.Lerp(engineSpeed[i], EngineSpeed(wheelSpeed[i]), 0.1f);
+            if (engineOn)
+            {
+                engineSpeed[i] = Mathf.Lerp(engineSpeed[i], EngineSpeed(wheelSpeed[i]), 0.05f);
+            }
+            else
+            {
+                engineSpeed[i] = Mathf.Lerp(engineSpeed[i], 0, 0.5f);
+            }
         }
 
         //Choose correct engine speed
@@ -845,7 +889,8 @@ public class VehicleDynamics : MonoBehaviour
         
         //Find torque
         wheelTorque[i] = WheelTorque(i);
-        float torque = wheelTorque[i] - (contactForce[i].z * tireDiam * 0.5f) - (resistance * tireDiam * 0.5f); //positive so that the force at the contact point is acting back (to z-)
+        float contactTorque = contactForce[i].z * tireDiam * 0.5f;
+        float torque = wheelTorque[i] - contactTorque - (resistance * tireDiam * 0.5f); //positive so that the force at the contact point is acting back (to z-)
         float inertia = 0.5f * wheelMass * Mathf.Pow(tireDiam/2, 2);
         if(float.IsNaN(torque)) torque = 0;
 
@@ -996,13 +1041,13 @@ public class VehicleDynamics : MonoBehaviour
         //REGULAR INPUTS, new input system
         //Upshift & Downshift
         shift_t += Time.deltaTime;
-        if ((!is_EV || gear == -1) && Upshift.WasPressedThisFrame() && gear < gearRatio.Length-1 && !handbrake && shift_t > shift_speed)
+        if (engineOn && (!is_EV || gear == -1) && Upshift.WasPressedThisFrame() && gear < gearRatio.Length-1 && !handbrake && shift_t > shift_speed)
         {
             gear++;
             shift_t = 0;
         }
         float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[5] * gearRatio[gear-1] / gearRatio[gear];
-        if ((!is_EV || gear == 0) && Downshift.WasPressedThisFrame() && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && !handbrake && shift_t > shift_speed)
+        if (engineOn && (!is_EV || gear == 0) && Downshift.WasPressedThisFrame() && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && !handbrake && shift_t > shift_speed)
         {
             gear--;
             shift_t = 0;
@@ -1043,6 +1088,12 @@ public class VehicleDynamics : MonoBehaviour
             {
                 camIndex = camPos.Length-1;
             }
+        }
+
+        //Ignition
+        if (Ignition.WasPressedThisFrame())
+        {
+            engineOn = !engineOn;
         }
 
         //Testing, car change
@@ -1368,9 +1419,9 @@ public class VehicleDynamics : MonoBehaviour
                     vol_for_pitch += add;
                 }
             }
-            if(Mathf.Abs(wheelTorque[i]) < 1) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 5);
+            if(Mathf.Abs(wheelTorque[i]) < 5) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 10);
 
-            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 5, 0.2f);
+            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 4, 0.2f);
             audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
             audio.clip = surfaces[surfaceNr].tire_noise;
 
@@ -1550,7 +1601,7 @@ public class VehicleDynamics : MonoBehaviour
         pbText.text = (prevLap[lap] > 1) ? TimeToString(prevLap[lap]) : "--:--.--";
         pbText.text += "\n";
 
-        float best = PlayerPrefs.GetFloat("best_lap_" + carName);
+        float best = PlayerPrefs.GetFloat("best_lap_" + circuit_name + "_" + carName);
         pbText.text += (best > 1) ? TimeToString(best) : "--:--.--";
 
         if (resetTimes)
@@ -1559,7 +1610,7 @@ public class VehicleDynamics : MonoBehaviour
             thisLap = -1;
             prevLap[0] = 0;
             prevLap[1] = 0;
-            PlayerPrefs.SetFloat("best_lap_" + carName, 0f);
+            PlayerPrefs.SetFloat("best_lap_" + circuit_name + "_" + carName, 0f);
         }
     }
 
@@ -1583,9 +1634,10 @@ public class VehicleDynamics : MonoBehaviour
     {
         if(other.gameObject.tag == "Finish")
         {
-            if(thisLap > 0 && (PlayerPrefs.GetFloat("best_lap_" + carName) > thisLap || PlayerPrefs.GetFloat("best_lap_" + carName) <= 0))
+            float best = PlayerPrefs.GetFloat("best_lap_" + circuit_name + "_" + carName);
+            if(thisLap > 0 && (best > thisLap || best <= 0))
             {
-                PlayerPrefs.SetFloat("best_lap_" + carName, thisLap);
+                PlayerPrefs.SetFloat("best_lap_" + circuit_name + "_" + carName, thisLap);
             }
             
             prevLap[1] = prevLap[0];
@@ -1628,5 +1680,41 @@ public class VehicleDynamics : MonoBehaviour
                 tireFumes[i].Stop();
             }
         }
+    }
+
+    void ChangeTrack(string trackname)
+    {
+        //Find track
+        int index = -1;
+        for(int i=0; i<circuits.Length; i++)
+        {
+            if(trackname == circuits[i].name)
+            {
+                index = i;
+            }
+        }
+        if(index < 0) return;
+        circuit_nr = index;
+        circuit_name = circuits[index].name;
+
+        //Erase Time
+        prevLap[1] = 0;
+        prevLap[0] = 0;
+        thisLap = -1;
+
+        //Change Track
+        if(circuit_obj != null) circuit_obj.SetActive(false);
+        circuit_obj = circuits[circuit_nr].obj;
+        circuit_obj.SetActive(true);
+
+        //Move vehicle to spawnpoint
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        this.transform.parent = circuit_obj.transform.GetChild(0).transform;
+        this.transform.localPosition = Vector3.zero;
+        this.transform.localRotation = Quaternion.Euler(Vector3.zero);
+        this.transform.parent = null;
+
+        VehicleSetUp();
     }
 }

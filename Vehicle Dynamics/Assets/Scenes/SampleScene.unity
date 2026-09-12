@@ -1062,6 +1062,7 @@ Transform:
   - {fileID: 630502915}
   - {fileID: 147322649}
   - {fileID: 1384968816}
+  - {fileID: 237389750}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &214721532
@@ -1140,6 +1141,77 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 214721532}
   m_CullTransparentMesh: 1
+--- !u!1001 &237389749
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 213815544}
+    m_Modifications:
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7761821492049540041, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_Name
+      value: Circuito_de_Madring_2026_layout
+      objectReference: {fileID: 0}
+    - target: {fileID: 7761821492049540041, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+--- !u!4 &237389750 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 699111372850099250, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+  m_PrefabInstance: {fileID: 237389749}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &237389751 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7761821492049540041, guid: 35afcb8577eaeb74fa943314922254ae, type: 3}
+  m_PrefabInstance: {fileID: 237389749}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -2620,6 +2692,11 @@ MonoBehaviour:
   carToLoad: ferrari_gt3
   loadCar: 1
   resetTimes: 0
+  circuits:
+  - name: imola
+    obj: {fileID: 1510644068}
+  - name: madring
+    obj: {fileID: 237389751}
   carName: ferrari_gt3
   wheelbase: 2.66
   trackwidth: 1.72
@@ -2808,7 +2885,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  tire_threshold: 0.45
+  tire_threshold: 0.6
   camMoveCoeff: {x: 2.9, y: 1.47}
   rb: {fileID: 588978141}
   col: {fileID: 588978142}
@@ -16187,6 +16264,11 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1502798145}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1510644068 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7300725191596696087, guid: 6e48c047d51bc7c47a539c3c68a5c65a, type: 3}
+  m_PrefabInstance: {fileID: 741302693}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1529145754
 GameObject:
   m_ObjectHideFlags: 0
