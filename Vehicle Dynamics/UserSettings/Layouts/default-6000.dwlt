@@ -19,7 +19,7 @@ MonoBehaviour:
     width: 1706.6667
     height: 976
   m_ShowMode: 4
-  m_Title: Hierarchy
+  m_Title: Game
   m_RootView: {fileID: 2}
   m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
@@ -118,7 +118,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 1
-  controlID: 28361
+  controlID: 921
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -144,7 +144,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 0
-  controlID: 28362
+  controlID: 922
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -170,7 +170,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 28363
+  controlID: 923
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -197,7 +197,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 56}
   m_MaxSize: {x: 24288, y: 8096}
   vertical: 0
-  controlID: 28364
+  controlID: 924
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -744,14 +744,11 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -1233452
-      - m_Data: -1233090
-      - m_Data: -1212520
-      - m_Data: -20406
+      - m_Data: -68526
+      - m_Data: -68164
+      - m_Data: -47594
       - m_Data: -1336
-      - m_Data: 45658
-      - m_Data: 45786
-      - m_Data: 45874
+      - m_Data: 45794
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1260,9 +1257,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 262.3508, y: -19.636889, z: 502.33603}
+    m_Target: {x: 259.0395, y: -18.32673, z: 497.6689}
     speed: 2
-    m_Value: {x: 262.3508, y: -19.636889, z: 502.33603}
+    m_Value: {x: 259.0395, y: -18.32673, z: 497.6689}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1308,9 +1305,9 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.05558279, y: -0.406667, z: 0.024609247, w: 0.9118037}
+    m_Target: {x: 0.021024697, y: -0.4763443, z: 0.011183939, w: 0.8792014}
     speed: 2
-    m_Value: {x: -0.05558279, y: 0.406667, z: -0.02460925, w: -0.9118037}
+    m_Value: {x: -0.021024697, y: 0.4763443, z: -0.011183939, w: -0.8792014}
   m_Size:
     m_Target: 12.124355
     speed: 2
@@ -1397,7 +1394,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets/Resources/Shells
+    - Assets
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1407,7 +1404,7 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets/Resources/Shells
+  - Assets
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
@@ -1416,17 +1413,17 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 79}
     m_SelectedIDs:
-    - m_Data: 71246
+    - m_Data: 71138
     m_LastClickedID:
-      m_Data: 71246
+      m_Data: 71138
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 71130
-    - m_Data: 71132
-    - m_Data: 71134
-    - m_Data: 71136
     - m_Data: 71138
     - m_Data: 71140
+    - m_Data: 71142
+    - m_Data: 71144
+    - m_Data: 71146
+    - m_Data: 71148
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1461,12 +1458,12 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 71130
-    - m_Data: 71132
-    - m_Data: 71134
-    - m_Data: 71136
     - m_Data: 71138
     - m_Data: 71140
+    - m_Data: 71142
+    - m_Data: 71144
+    - m_Data: 71146
+    - m_Data: 71148
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1497,7 +1494,7 @@ MonoBehaviour:
   m_ListAreaState:
     m_SelectedInstanceIDs: []
     m_LastClickedInstanceID: 0
-    m_HadKeyboardFocusLastEvent: 1
+    m_HadKeyboardFocusLastEvent: 0
     m_ExpandedInstanceIDs: []
     m_RenameOverlay:
       m_UserAcceptedRename: 0
@@ -1524,7 +1521,7 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
     m_NewAssetIndexInList: -1
-    m_ScrollPosition: {x: 0, y: 0}
+    m_ScrollPosition: {x: 0, y: 25.333313}
     m_GridSize: 64
   m_SkipHiddenPackages: 0
   m_DirectoriesAreaWidth: 207

@@ -104,14 +104,11 @@ public class VehicleDynamics : MonoBehaviour
     [Range(0,1)] public float aeroBalance_f; //front, fraction
     public float[] aero_sensitivity;
 
-    [Header("SFX")]
+    [Header("SFX & VFX")]
     public float sfx_volume;
     public AnimationCurve tire_audio_sens;
     public float tire_threshold;
-
-    [Header("Camera")]
     public Vector2 camMoveCoeff; //x is for wheelbase direction, y is for height direction
-    public CamPos[] camPos; //0 is 3rd person, 1 is 1st person, 2 is hood, 3 is rear-view; if index 0 pos is Vector3.zero then it is calculated automatically
     
     [Header("References")]
     public Rigidbody rb;
@@ -194,6 +191,7 @@ public class VehicleDynamics : MonoBehaviour
     float lap_timer;
     float thisLap = -1;
     float[] prevLap = new float[2];
+    CamPos[] camPos;
 
     //PID Force
     [Header("PID Force")]
@@ -1397,7 +1395,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Find shell by name
-        int i = 0;
+        int i = -1;
         int j = 0;
         bool found = false;
         while(j<shells.Length && !found)
@@ -1409,7 +1407,14 @@ public class VehicleDynamics : MonoBehaviour
             }
             j++;
         }
-        shellNr = i;
+        if(i>=0){
+            shellNr = i;
+        }
+        else
+        {
+            currentShell = null;
+            return;
+        }
 
         //Instantiate
         currentShell = Object.Instantiate(shells[shellNr].shell, Vector3.zero, Quaternion.identity, this.transform);
@@ -1424,6 +1429,15 @@ public class VehicleDynamics : MonoBehaviour
         Vector3 rot = shells[shellNr].localRot;
 
         sh.ScaleShell(scale, pos, rot);
+
+        //Hide floor and axles
+        if (currentShell != null)
+        {
+            floor.SetActive(false);
+            faShow.SetActive(false);
+            raShow.SetActive(false);
+            cogShow.SetActive(false);
+        }
     }
 
     void Autoshifter()
