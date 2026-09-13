@@ -204,6 +204,7 @@ public class VehicleDynamics : MonoBehaviour
     string circuit_name;
     int circuit_nr;
     GameObject circuit_obj;
+    bool circuit_change;
 
     //PID Force
     [Header("PID Force")]
@@ -374,10 +375,11 @@ public class VehicleDynamics : MonoBehaviour
         rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
 
         //Testing, track change
-        if (CircuitChange.WasPressedThisFrame())
+        if (circuit_change)
         {
             int nr = (circuit_nr < circuits.Length - 1) ? circuit_nr + 1 : 0;
             ChangeTrack(circuits[nr].name);
+            circuit_change = false;
         }
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + wheelTorque[2] + "   " + (contactForce[2].z * tireDiam * 0.5f));
@@ -478,6 +480,7 @@ public class VehicleDynamics : MonoBehaviour
 
         //Camera Positions from shell
         CamPos[] tempCamPos = shells[shellNr].shell.GetComponent<ShellHandler>().camPositions;
+        if(tempCamPos.Length-1 < camIndex) camIndex = 0;
         camPos = new CamPos[tempCamPos.Length];
         for(int i=0; i<tempCamPos.Length; i++)
         {
@@ -1121,6 +1124,12 @@ public class VehicleDynamics : MonoBehaviour
             prevLap[0] = 0;
             thisLap = -1;
         }
+
+        //Testing, circuit change
+        if (CircuitChange.WasPressedThisFrame())
+        {
+            circuit_change = true;
+        }
     }
 
     //Find optimal slip angle and ratio
@@ -1200,11 +1209,11 @@ public class VehicleDynamics : MonoBehaviour
 
     Vector3 AeroLoads(float percent, float rideHeight, int axle)
     {
-        float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : height * trackwidth * 0.3f;
+        float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : height * trackwidth * 0.5f;
         float opt_pos = tireDiam / 2;
 
         float cd_axle = percent * cd;
-        float cl_axle = 1.5f * percent * (ratio_LD * cd) * (1 - aero_sensitivity[axle] * Mathf.Pow(rideHeight - opt_pos, 2));
+        float cl_axle = percent * (ratio_LD * cd) * (1 - aero_sensitivity[axle] * Mathf.Pow(rideHeight - opt_pos, 2));
         
         Vector3 drag = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cd_axle * -transform.forward;
         Vector3 lift = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cl_axle * transform.up;
@@ -1424,7 +1433,7 @@ public class VehicleDynamics : MonoBehaviour
                     vol_for_pitch += add;
                 }
             }
-            if(Mathf.Abs(wheelTorque[i]) < 5) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 10);
+            if(Mathf.Abs(wheelTorque[i]) < 5) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 15);
 
             audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 5, 0.2f);
             audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
@@ -1595,7 +1604,7 @@ public class VehicleDynamics : MonoBehaviour
         throttleSlider.value = throttle;
         brakeSlider.value = brake;
         float bg_width = 45;
-        float scaling = 0.5f * bg_width / (g * 1.42f * brakeTarget_g);
+        float scaling = 0.5f * bg_width / (g * 1.5f * brakeTarget_g);
         gBall.transform.localPosition = new Vector3(Mathf.Clamp(-trueAccel.x * scaling, -bg_width/2.1f, bg_width/2.1f), Mathf.Clamp(-trueAccel.z * scaling, -bg_width/2.1f, bg_width/2.1f), 0);
         gText.text = (trueAccel.magnitude / g).ToString("F2") + " g";
     }

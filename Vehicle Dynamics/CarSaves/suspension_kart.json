@@ -48,7 +48,7 @@
     "gearRatio": [],
     "drive": 1,
     "lockDifferential": false,
-    "brakeTarget_g": "1.20",
+    "brakeTarget_g": "1.00",
     "brakeBias_f": "0.68",
     "cd": "0.28",
     "ratio_LD": "-3.50",

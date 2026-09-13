@@ -59,7 +59,7 @@
     "lockDifferential": false,
     "brakeTarget_g": "3.70",
     "brakeBias_f": "0.70",
-    "cd": "1.05",
+    "cd": "1.00",
     "ratio_LD": "-4.50",
     "frontalAreaOverride": "0.00",
     "aeroBalance_f": "0.30",
