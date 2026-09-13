@@ -23,8 +23,8 @@
     "ackermann_percent": "-0.45",
     "wheelMass": "20.00",
     "fq": [
-        "3.10",
-        "3.30"
+        "3.00",
+        "3.20"
     ],
     "rollGradient": "0.20",
     "extra_ARB": [

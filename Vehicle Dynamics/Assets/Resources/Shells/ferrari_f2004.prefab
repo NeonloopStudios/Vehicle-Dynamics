@@ -4721,6 +4721,8 @@ MonoBehaviour:
   - {fileID: 501061889770312853}
   - {fileID: 8216143203472592525}
   - {fileID: 1896423175572287064}
+  vert: -y
+  rotate: 0
   camPositions:
   - pos:
     - 0.000

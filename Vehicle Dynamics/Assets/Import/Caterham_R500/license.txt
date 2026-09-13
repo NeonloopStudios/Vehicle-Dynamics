@@ -1,0 +1,11 @@
+Model Information:
+* title:	Caterham R500
+* source:	https://sketchfab.com/3d-models/caterham-r500-83d855b1417042cc97a285aac5d78b0a
+* author:	the 86 guy (https://sketchfab.com/the_86_guy)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Caterham R500" (https://sketchfab.com/3d-models/caterham-r500-83d855b1417042cc97a285aac5d78b0a) by the 86 guy (https://sketchfab.com/the_86_guy) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

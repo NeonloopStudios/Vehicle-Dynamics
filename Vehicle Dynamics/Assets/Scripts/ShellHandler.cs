@@ -4,6 +4,8 @@ using UnityEngine;
 public class ShellHandler : MonoBehaviour
 {
     public Transform[] wheels = new Transform[4];
+    public string vert;
+    public bool rotate;
     public CamPos[] camPositions = new CamPos[1];
     public bool resizeCamPos;
     public int indexToResize; //-1 for all
@@ -35,8 +37,10 @@ public class ShellHandler : MonoBehaviour
         transform.localEulerAngles = rot;
     }
 
-    public void MoveWheels(int i, float ang, float pos, string vert, bool rotate)
+    public void MoveWheels(int i, float ang, float pos)
     {
+        if(wheels.Length <= i || wheels[i] == null) return;
+        
         if (rotate)
         {
             Vector3 tempRot = wheels[i].localEulerAngles;

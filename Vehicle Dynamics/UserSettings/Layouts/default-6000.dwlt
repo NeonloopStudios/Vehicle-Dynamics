@@ -19,7 +19,7 @@ MonoBehaviour:
     width: 1706.6667
     height: 976
   m_ShowMode: 4
-  m_Title: Hierarchy
+  m_Title: Game
   m_RootView: {fileID: 2}
   m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
@@ -118,7 +118,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 1
-  controlID: 22678
+  controlID: 19476
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -144,7 +144,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 0
-  controlID: 22679
+  controlID: 19477
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -170,7 +170,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 22680
+  controlID: 19478
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -197,7 +197,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 56}
   m_MaxSize: {x: 24288, y: 8096}
   vertical: 0
-  controlID: 22681
+  controlID: 19479
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -218,8 +218,8 @@ MonoBehaviour:
     y: 0
     width: 372.66666
     height: 665.3333
-  m_MinSize: {x: 200, y: 200}
-  m_MaxSize: {x: 4000, y: 4000}
+  m_MinSize: {x: 201, y: 226}
+  m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 16}
   m_Panes:
   - {fileID: 16}
@@ -323,8 +323,8 @@ MonoBehaviour:
     y: 0
     width: 435.33325
     height: 920
-  m_MinSize: {x: 275, y: 50}
-  m_MaxSize: {x: 4000, y: 4000}
+  m_MinSize: {x: 276, y: 76}
+  m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 20}
   m_Panes:
   - {fileID: 20}
@@ -637,7 +637,7 @@ MonoBehaviour:
   m_SerializedViewNames: []
   m_SerializedViewValues: []
   m_PlayModeViewName: GameView
-  m_ShowGizmos: 0
+  m_ShowGizmos: 1
   m_TargetDisplay: 0
   m_ClearColor: {r: 0, g: 0, b: 0, a: 0}
   m_TargetSize: {x: 447.0001, y: 251}
@@ -647,7 +647,7 @@ MonoBehaviour:
   m_EnterPlayModeBehavior: 0
   m_UseMipMap: 0
   m_VSyncEnabled: 0
-  m_Gizmos: 0
+  m_Gizmos: 1
   m_Stats: 0
   m_SelectedSizes: 01000000000000000000000000000000000000000000000000000000000000000000000000000000
   m_ZoomArea:
@@ -744,23 +744,14 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -767460
-      - m_Data: -767098
-      - m_Data: -745762
-      - m_Data: -729044
-      - m_Data: -728682
-      - m_Data: -707346
-      - m_Data: -517638
-      - m_Data: -196866
-      - m_Data: -196504
-      - m_Data: -175928
-      - m_Data: -20428
-      - m_Data: -20424
-      - m_Data: -20420
+      - m_Data: -951814
+      - m_Data: -951810
+      - m_Data: -951806
+      - m_Data: -951800
+      - m_Data: -2330
       - m_Data: -1336
-      - m_Data: 45666
-      - m_Data: 85436
-      - m_Data: 89100
+      - m_Data: 45962
+      - m_Data: 46096
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1269,9 +1260,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 295.49057, y: -4.83001, z: -636.2459}
+    m_Target: {x: 253.19043, y: -16.277353, z: 447.5871}
     speed: 2
-    m_Value: {x: 295.49057, y: -4.83001, z: -636.2459}
+    m_Value: {x: 253.19043, y: -16.277353, z: 447.5871}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1317,20 +1308,20 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: -0.07845426, y: 0.72306746, z: -0.083519824, w: -0.6816003}
+    m_Target: {x: -0.17959456, y: 0.38735834, z: -0.07751028, w: -0.9013069}
     speed: 2
-    m_Value: {x: -0.078433245, y: 0.72287375, z: -0.08349745, w: -0.68141764}
+    m_Value: {x: -0.17959458, y: 0.38735837, z: -0.07751028, w: -0.9013069}
   m_Size:
-    m_Target: 10
+    m_Target: 2.3925006
     speed: 2
-    m_Value: 10
+    m_Value: 2.3925006
   m_Ortho:
     m_Target: 0
     speed: 2
     m_Value: 0
   m_CameraSettings:
-    m_Speed: 2
-    m_SpeedNormalized: 1
+    m_Speed: 0.54072994
+    m_SpeedNormalized: 0.26999998
     m_SpeedMin: 0.001
     m_SpeedMax: 2
     m_EasingEnabled: 1
@@ -1406,7 +1397,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets/Resources/Tracks/Circuito_de_Madring_2026_layout
+    - Assets/Resources/Shells
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1416,27 +1407,26 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets/Resources/Tracks/Circuito_de_Madring_2026_layout
+  - Assets/Resources/Shells
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
     m_IsLocked: 0
   m_LastLocalAssetsSearchArea: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 111.33331}
+    scrollPos: {x: 0, y: 127.33331}
     m_SelectedIDs:
-    - m_Data: 127192
+    - m_Data: 72448
     m_LastClickedID:
-      m_Data: 127192
+      m_Data: 72448
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 71138
-    - m_Data: 71140
-    - m_Data: 71142
-    - m_Data: 71144
-    - m_Data: 71146
-    - m_Data: 71148
-    - m_Data: 71254
+    - m_Data: 72332
+    - m_Data: 72334
+    - m_Data: 72336
+    - m_Data: 72338
+    - m_Data: 72340
+    - m_Data: 72342
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1471,12 +1461,12 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 71138
-    - m_Data: 71140
-    - m_Data: 71142
-    - m_Data: 71144
-    - m_Data: 71146
-    - m_Data: 71148
+    - m_Data: 72332
+    - m_Data: 72334
+    - m_Data: 72336
+    - m_Data: 72338
+    - m_Data: 72340
+    - m_Data: 72342
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:

@@ -1,0 +1,69 @@
+{
+    "carName": "caterham_7",
+    "wheelbase": "2.225",
+    "trackwidth": "1.336",
+    "height": "1.115",
+    "sprungMass": "540.00",
+    "COG": [
+        "0.00",
+        "0.30",
+        "-0.10"
+    ],
+    "maxSteerAngle": "35.00",
+    "steerSpeed": "45.00",
+    "steerSpeedNerf": "1.00",
+    "steerMaxNerf": "3.00",
+    "shellName": "caterham_7",
+    "tireDiam": "0.58",
+    "tire_k": "160000.00",
+    "tire_damp": "35.00",
+    "rolling_resistance": "0.012",
+    "track_tire": "0.50",
+    "clearance": "0.10",
+    "ackermann_percent": "0.40",
+    "wheelMass": "14.00",
+    "fq": [
+        "2.10",
+        "2.30"
+    ],
+    "rollGradient": "0.25",
+    "extra_ARB": [
+        "0.60",
+        "-0.40"
+    ],
+    "antiDive": "0.15",
+    "antiLift": "0.10",
+    "ratioDamp_c": "0.30",
+    "ratioDamp_r": "0.40",
+    "is_EV": false,
+    "kw_power": "0",
+    "rated_rpm": "0",
+    "horsepower": "210.00",
+    "redline_rpm": "8500.00",
+    "idle_rpm": "1000.00",
+    "engine_inertia": "0.025",
+    "engine_friction": "0.03",
+    "finalDrive": "3.62",
+    "reverseRatio": "-3.15",
+    "gearRatio": [
+        "0.00",
+        "3.10",
+        "2.06",
+        "1.61",
+        "1.33",
+        "1.15",
+        "1.00"
+    ],
+    "drive": 1,
+    "lockDifferential": false,
+    "brakeTarget_g": "0.80",
+    "brakeBias_f": "0.58",
+    "cd": "0.75",
+    "ratio_LD": "0.20",
+    "frontalAreaOverride": "1.60",
+    "aeroBalance_f": "0.50",
+    "aero_sensitivity": [
+        "60.00",
+        "40.00"
+    ]
+}

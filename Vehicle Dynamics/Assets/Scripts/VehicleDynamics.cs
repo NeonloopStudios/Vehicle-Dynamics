@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.VFX;
+using System.Collections.Generic;
 
 [System.Serializable]
 public class Surface
@@ -253,7 +254,7 @@ public class VehicleDynamics : MonoBehaviour
     {   
         //FromCarData("formula_v10"); //for test build only
         
-        VehicleSetUp();
+        FromCarData(carToLoad);
         ChangeTrack("imola");
     }
 
@@ -489,7 +490,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Set privates
-        if(localVel.magnitude < 5){
+        if(localVel.magnitude < 5 || is_EV){
             engineOn = false;
             gear = 0;
         }
@@ -537,7 +538,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Choose correct engine speed
-        if (engineOn && gear!=0)
+        if (engineOn && (gear!=0 || is_EV))
         {
             engineSpeed[5] = engineSpeed[4];
             
@@ -757,7 +758,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             spd = engineSpeed[i];
             factor = 0.5f;
-            if(gear!=0) engineSpeed[4] = (engineSpeed[0] + engineSpeed[1]) / 2;
+            if(gear!=0 || is_EV) engineSpeed[4] = (engineSpeed[0] + engineSpeed[1]) / 2;
 
             other = 0;
             if(i == 0)
@@ -769,7 +770,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             spd = engineSpeed[i];
             factor = 0.5f;
-            if(gear!=0) engineSpeed[4] = (engineSpeed[2] + engineSpeed[3]) / 2;
+            if(gear!=0 || is_EV) engineSpeed[4] = (engineSpeed[2] + engineSpeed[3]) / 2;
 
             other = 2;
             if(i == 2)
@@ -781,7 +782,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             spd = engineSpeed[i];
             factor = 0.25f;
-            if(gear!=0) engineSpeed[4] = (engineSpeed[0] + engineSpeed[1] + engineSpeed[2] + engineSpeed[3]) / 4;
+            if(gear!=0 || is_EV) engineSpeed[4] = (engineSpeed[0] + engineSpeed[1] + engineSpeed[2] + engineSpeed[3]) / 4;
 
             lockDifferential = false;
         }
@@ -797,7 +798,7 @@ public class VehicleDynamics : MonoBehaviour
                 spdSum += engineSpeed[j] * contactForce[j].y;
             }
             factor = contactForce[i].y / forceSum;
-            if(gear!=0) engineSpeed[4] = spdSum / forceSum;
+            if(gear!=0 || is_EV) engineSpeed[4] = spdSum / forceSum;
 
             lockDifferential = false;
         }
@@ -981,7 +982,7 @@ public class VehicleDynamics : MonoBehaviour
 
         //Spin and move shell wheels
         if(currentShell==null) return;
-        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2, shells[shellNr].vert, shells[shellNr].rotate);
+        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2);
     }
 
     void InputControls()
@@ -1041,13 +1042,13 @@ public class VehicleDynamics : MonoBehaviour
         //REGULAR INPUTS, new input system
         //Upshift & Downshift
         shift_t += Time.deltaTime;
-        if (engineOn && (!is_EV || gear == -1) && Upshift.WasPressedThisFrame() && gear < gearRatio.Length-1 && !handbrake && shift_t > shift_speed)
+        if (engineOn && Upshift.WasPressedThisFrame() && ((gear == -1 && is_EV) || (!is_EV && gear < gearRatio.Length-1)) && !handbrake && shift_t > shift_speed)
         {
             gear++;
             shift_t = 0;
         }
         float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[5] * gearRatio[gear-1] / gearRatio[gear];
-        if (engineOn && (!is_EV || gear == 0) && Downshift.WasPressedThisFrame() && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm && !handbrake && shift_t > shift_speed)
+        if (engineOn && Downshift.WasPressedThisFrame() && ((gear == 0 && is_EV) || (!is_EV && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm)) && !handbrake && shift_t > shift_speed)
         {
             gear--;
             shift_t = 0;
@@ -1094,22 +1095,26 @@ public class VehicleDynamics : MonoBehaviour
         if (Ignition.WasPressedThisFrame())
         {
             engineOn = !engineOn;
+            gear = 0;
         }
 
         //Testing, car change
         if (CarChange.WasPressedThisFrame())
         {
-            int nr = (shellNr < shells.Length - 1) ? shellNr + 1 : 0;
-            string car = "suspension_kart";
-            if(nr == 0)
+            //Find current car
+            List<CarData> cars = FileHandler.LoadAllCars();
+            int index = 0;
+            for(int i=0; i<cars.Count; i++)
             {
-                car = "ferrari_gt3";
+                if(cars[i].carName == carName)
+                {
+                    index = i;
+                }
             }
-            if(nr == 1)
-            {
-                car = "formula_v10";
-            }
-            FromCarData(car);
+            index = (index < cars.Count - 1) ? index + 1 : 0;
+            
+            //Load next car
+            FromCarData(cars[index].carName);
 
             if(gear!=0) gear = gearRatio.Length - 1;
             prevLap[1] = 0;
@@ -1421,7 +1426,7 @@ public class VehicleDynamics : MonoBehaviour
             }
             if(Mathf.Abs(wheelTorque[i]) < 5) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 10);
 
-            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 4, 0.2f);
+            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 5, 0.2f);
             audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
             audio.clip = surfaces[surfaceNr].tire_noise;
 
@@ -1439,9 +1444,13 @@ public class VehicleDynamics : MonoBehaviour
     void ShellScaler()
     {
         if(currentShell != null) Destroy(currentShell);
-        if(shellName == "" | shellName == null)
+        if(shellName == "" || shellName == null)
         {
             currentShell = null;
+            floor.SetActive(true);
+            faShow.SetActive(true);
+            raShow.SetActive(true);
+            cogShow.SetActive(true);
             return;
         }
 
@@ -1495,7 +1504,7 @@ public class VehicleDynamics : MonoBehaviour
     {
         autoshift_t += Time.deltaTime;
         
-        if(gear < 1) return;
+        if(gear < 1 || is_EV) return;
 
         float engSpd = engineSpeed[5];
         float eng_spd_post_usfht = (gear >= gearRatio.Length-1) ? 0 : engSpd * gearRatio[gear+1] / gearRatio[gear];
@@ -1570,8 +1579,8 @@ public class VehicleDynamics : MonoBehaviour
         if(gear == 1) gr = "1st";
         if(gear == 2) gr = "2nd";
         if(gear == 3) gr = "3rd";
-        gearText.text = (is_EV) ? "" : gr;
-        rpmText.text = (engineSpeed[5] * ToRpm).ToString("F0") + " rpm";
+        gearText.text = (is_EV) ? ((engineOn) ? ((gear == 0) ? "D" : "R") : "OFF") : gr;
+        rpmText.text = Mathf.Abs(engineSpeed[5] * ToRpm).ToString("F0") + " rpm";
         rpmSlider.value = (is_EV) ? (engineSpeed[5] * ToRpm) / rated_rpm : (engineSpeed[5] * ToRpm) / redline_rpm;
         Color white;
         ColorUtility.TryParseHtmlString("#FFFFFF", out white);
