@@ -118,6 +118,8 @@ public class VehicleDynamics : MonoBehaviour
     public AnimationCurve tire_audio_sens;
     public float tire_threshold;
     public Vector2 camMoveCoeff; //x is for wheelbase direction, y is for height direction
+    public Vector4[] engineGain; //x is base volume; y is volume gain; z is base pitch; w is pitch gain
+    public Vector4 gearGain; //for EVs it is engine gain
     
     [Header("References")]
     public Rigidbody rb;
@@ -130,6 +132,8 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject cam;
     public GameObject[] tireSound;
     public AudioSource windSound;
+    public AudioSource[] engineSound;
+    public AudioSource gearSound;
     public TMP_Text basicText;
     public Image[] tireImg = new Image[4];
     public TMP_Text speedText;
@@ -183,7 +187,7 @@ public class VehicleDynamics : MonoBehaviour
     float brakeBias_r;
     float aeroBalance_r;
     int gear; //-1 for reverse, 0 for neutral
-    float[] engineSpeed = new float[6]; //index 4 is eng spd from wheels; index 5 is final chosen eng spd
+    float[] engineSpeed = new float[7]; //index 4 is eng spd from wheels; index 5 is final chosen eng spd; index 6 is eng spd from car velocity
     int not_stat;
     float[] gripScaling = new float[4]; //for the finite grip circle
     int saveGear;
@@ -493,7 +497,8 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Set privates
-        if(localVel.magnitude < 5 || is_EV){
+        gear = gearRatio.Length - 1;
+        if(localVel.magnitude < 5){
             engineOn = false;
             gear = 0;
         }
@@ -501,16 +506,18 @@ public class VehicleDynamics : MonoBehaviour
         {
             wheelSpeed[i] = 0;
             wheelTorque[i] = 0;
+            tireForce[i] = 0;
+            tireFwd[i] = transform.forward;
         }
         tirePos[0] = restPos[0];
         tirePos[1] = restPos[0];
         tirePos[2] = restPos[1];
         tirePos[3] = restPos[1];
-        for(int i=0; i<4; i++)
+        for(int i=0; i<engineSound.Length; i++)
         {
-            tireForce[i] = 0;
-            tireFwd[i] = transform.forward;
+            engineSound[i].volume = 0;
         }
+        gearSound.volume = 0;
     }
 
     void Instruments()
@@ -541,15 +548,10 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Choose correct engine speed
+        engineSpeed[6] = EngineSpeed(localVel.z / (tireDiam * 0.5f));
         if (engineOn && (gear!=0 || is_EV))
         {
-            engineSpeed[5] = engineSpeed[4];
-            
-            if(brake > 0.3f)
-            {
-                float wheelSpd = localVel.z / (tireDiam * 0.5f);
-                engineSpeed[5] = EngineSpeed(wheelSpd);
-            }
+            engineSpeed[5] = (brake > 0.2f) ? engineSpeed[6] : engineSpeed[4];
         }
         else
         {
@@ -831,36 +833,41 @@ public class VehicleDynamics : MonoBehaviour
 
             dr_tor = throttle * dr_tor;
         }
-        else if(engineOn)
+        else if(!is_EV)
         {
             float redline_spd = redline_rpm / ToRpm;
             float eval = spd / redline_spd;
-            dr_tor = (spd==0) ? 0 : shaftpower * 2500 * PowerCurve.Evaluate(eval) * factor / spd;
-            dr_tor *= (gear == -1) ? Mathf.Abs(reverseRatio) : gearRatio[gear];
+            float power_tor = (spd==0) ? 0 : shaftpower * 2500 * PowerCurve.Evaluate(eval) * factor / spd;
+            power_tor *= (gear == -1) ? Mathf.Abs(reverseRatio) : gearRatio[gear];
 
-            //Cap angular speed
-            if(spd > redline_spd || gear == 0)
+            if (engineOn)
             {
-                dr_tor = 0;
-            }
+                //Cap angular speed
+                if(spd > redline_spd || gear == 0)
+                {
+                    power_tor = 0;
+                }
 
-            //Drop clutch when entering into gear
-            if(spd > 1.01f * idle_rpm / ToRpm || throttle > 0.1f)
-            {
-                dr_tor = throttle * dr_tor;
-            }
-            else if(gear != 0)
-            {
-                float des_wheel_spd = (gear == -1) ? spd / (finalDrive * reverseRatio) : spd / (finalDrive * gearRatio[gear]);
-                float t = wheelSpeed[i] / des_wheel_spd;
-                dr_tor = Mathf.Lerp(1, dr_tor, t);
-                dr_tor *= 1 - brake;
+                //Drop clutch when entering into gear
+                if(spd > 1.01f * idle_rpm / ToRpm || throttle > 0.1f)
+                {
+                    power_tor = throttle * power_tor;
+                }
+                else if(gear != 0)
+                {
+                    float des_wheel_spd = (gear == -1) ? spd / (finalDrive * reverseRatio) : spd / (finalDrive * gearRatio[gear]);
+                    float t = wheelSpeed[i] / des_wheel_spd;
+                    power_tor = Mathf.Lerp(1, power_tor, t);
+                    power_tor *= 1 - brake;
+                }
+
+                dr_tor += power_tor;
             }
 
             //Engine Braking
             float tor_red = shaftpower * PowerCurve.Evaluate(1) * 1000 / redline_spd;
             float eng_br = engine_friction * tor_red * eval * Mathf.Sign(wheelSpeed[i]);
-            if(factor != 0 && gear != 0) dr_tor -= (dr_tor > eng_br) ? eng_br : 0;
+            if(factor != 0 && gear != 0 && localVel.magnitude > 5) dr_tor -= eng_br;
         }
         if(gear == -1) dr_tor = -dr_tor;
 
@@ -1045,13 +1052,13 @@ public class VehicleDynamics : MonoBehaviour
         //REGULAR INPUTS, new input system
         //Upshift & Downshift
         shift_t += Time.deltaTime;
-        if (engineOn && Upshift.WasPressedThisFrame() && ((gear == -1 && is_EV) || (!is_EV && gear < gearRatio.Length-1)) && !handbrake && shift_t > shift_speed)
+        if (Upshift.WasPressedThisFrame() && ((gear == -1 && is_EV) || (!is_EV && gear < gearRatio.Length-1)) && !handbrake && shift_t > shift_speed)
         {
             gear++;
             shift_t = 0;
         }
         float eng_spd_post_dsfht = (gear < 2) ? 0 : engineSpeed[5] * gearRatio[gear-1] / gearRatio[gear];
-        if (engineOn && Downshift.WasPressedThisFrame() && ((gear == 0 && is_EV) || (!is_EV && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm)) && !handbrake && shift_t > shift_speed)
+        if (Downshift.WasPressedThisFrame() && ((gear == 0 && is_EV) || (!is_EV && gear > -1 && eng_spd_post_dsfht < 1.1f * redline_rpm / ToRpm)) && !handbrake && shift_t > shift_speed)
         {
             gear--;
             shift_t = 0;
@@ -1098,7 +1105,6 @@ public class VehicleDynamics : MonoBehaviour
         if (Ignition.WasPressedThisFrame())
         {
             engineOn = !engineOn;
-            gear = 0;
         }
 
         //Testing, car change
@@ -1309,6 +1315,14 @@ public class VehicleDynamics : MonoBehaviour
             data.aero_sensitivity[i] = aero_sensitivity[i].ToString("F" + dig.ToString());
         }
 
+        //Effects
+        data.engineGain = new Vector4[engineGain.Length];
+        for(int i=0; i<engineGain.Length; i++)
+        {
+            data.engineGain[i] = engineGain[i];
+        }
+        data.gearGain= gearGain;
+
         FileHandler.SaveCar(data);
     }
 
@@ -1387,10 +1401,26 @@ public class VehicleDynamics : MonoBehaviour
         ratio_LD = float.Parse(data.ratio_LD);
         frontalAreaOverride = float.Parse(data.frontalAreaOverride);
         aeroBalance_f = float.Parse(data.aeroBalance_f);
+        aero_sensitivity = new float[data.aero_sensitivity.Length];
         for (int i=0; i<aero_sensitivity.Length; i++)
         {
             aero_sensitivity[i] = float.Parse(data.aero_sensitivity[i]);
         }
+
+        //Effects
+        if (data.engineGain != null)
+        {
+            engineGain = new Vector4[data.engineGain.Length];
+            for (int i=0; i<engineGain.Length; i++)
+            {
+                engineGain[i] = data.engineGain[i];
+            }
+        }
+        else
+        {
+            engineGain = new Vector4[1];
+        }
+        gearGain = (data.gearGain!=null) ? data.gearGain : Vector4.zero;
 
         VehicleSetUp();
     }
@@ -1415,7 +1445,7 @@ public class VehicleDynamics : MonoBehaviour
             AudioSource audio = tireSound[i].GetComponent<AudioSource>();
             
             float factor = gripScaling[i];
-            float vol = surfaces[surfaceNr].baseVol_tire;
+            float vol_t = surfaces[surfaceNr].baseVol_tire;
             float vol_for_pitch = 0;
 
             if(factor > tire_threshold && ctrVel[i].magnitude > 1 && contactForce[i].y > 0.05f * sprungMass)
@@ -1423,19 +1453,19 @@ public class VehicleDynamics : MonoBehaviour
                 if(factor < 1)
                 {
                     float add = 0.65f * (tire_audio_sens.Evaluate(factor) - tire_threshold);
-                    vol += add * surfaces[surfaceNr].volMultiplier_tire;
+                    vol_t += add * surfaces[surfaceNr].volMultiplier_tire;
                     vol_for_pitch += add;
                 }
                 else
                 {
                     float add = 1 - tire_threshold;
-                    vol += add * surfaces[surfaceNr].volMultiplier_tire;
+                    vol_t += add * surfaces[surfaceNr].volMultiplier_tire;
                     vol_for_pitch += add;
                 }
             }
-            if(Mathf.Abs(wheelTorque[i]) < 5) vol *= Mathf.Clamp01(ctrVel[i].magnitude / 15);
+            if(Mathf.Abs(wheelTorque[i]) < 5) vol_t *= Mathf.Clamp01(ctrVel[i].magnitude / 15);
 
-            audio.volume = Mathf.Lerp(audio.volume, vol * sfx_volume / 5, 0.2f);
+            audio.volume = Mathf.Lerp(audio.volume, vol_t * sfx_volume / 5, 0.2f);
             audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
             audio.clip = surfaces[surfaceNr].tire_noise;
 
@@ -1448,6 +1478,46 @@ public class VehicleDynamics : MonoBehaviour
         //Wind Noise
         windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.17f) * sfx_volume / 200);
         if(!windSound.isPlaying) windSound.Play();
+
+        //Engine Noise
+        int bound = (engineGain.Length > engineSound.Length) ? engineSound.Length : engineGain.Length;
+        if(is_EV) bound = 0;
+        for(int i=0; i<bound; i++)
+        {
+            float rpm_factor = Mathf.Clamp01(engineSpeed[5] * ToRpm / redline_rpm);
+            float vol_e = (engineOn) ? engineGain[i].x + engineGain[i].y * rpm_factor * (0.2f + (throttle / 1.11f)) : 0;
+            float pitch_e = (engineOn) ? engineGain[i].z + engineGain[i].w * rpm_factor : engineGain[i].z / 2;
+
+            engineSound[i].volume = Mathf.Lerp(engineSound[i].volume, vol_e, 1.1f) * sfx_volume / 10;
+            engineSound[i].pitch = Mathf.Lerp(engineSound[i].pitch, pitch_e, 1.1f);
+        }
+
+        //Gear Noise
+        float vol_g = 0;
+        float pitch_g = 0;
+        if (!is_EV)
+        {
+            //Transmission RPM
+            float rpm_max_gear = redline_rpm / gearRatio[gearRatio.Length-1];
+            float spd = (engineOn) ? engineSpeed[5] : engineSpeed[6];
+            float ratio = (gear >= 0) ? gearRatio[gear] : Mathf.Abs(reverseRatio);
+            float rpm_now_gear = (gear==0) ? 0 : spd * ToRpm / ratio;
+            float gear_factor = Mathf.Clamp01(rpm_now_gear / rpm_max_gear);
+            if(float.IsNaN(gear_factor)) gear_factor = 0;
+
+            vol_g = (gear!=0 && localVel.magnitude > 2) ? gearGain.x + gearGain.y * gear_factor : 0;
+            pitch_g = (gear!=0) ? gearGain.z + gearGain.w * gear_factor : gearGain.z / 2;
+        }
+        else
+        {
+            float spd = (engineOn) ? engineSpeed[5] : engineSpeed[6];
+            float ev_factor = spd / (rated_rpm / ToRpm);
+
+            vol_g = (localVel.magnitude > 2) ? gearGain.x + gearGain.y * throttle : 0;
+            pitch_g = gearGain.z + gearGain.w * throttle;
+        }
+        gearSound.volume = Mathf.Lerp(gearSound.volume, vol_g, 1.1f) * sfx_volume / 10;
+        gearSound.pitch = Mathf.Lerp(gearSound.pitch, pitch_g, 1.1f);
     }
 
     void ShellScaler()

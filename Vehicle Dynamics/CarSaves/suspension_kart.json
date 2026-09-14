@@ -29,7 +29,7 @@
     "rollGradient": "0.75",
     "extra_ARB": [
         "0.00",
-        "0.00"
+        "-0.30"
     ],
     "antiDive": "0.43",
     "antiLift": "0.21",
@@ -53,7 +53,7 @@
     "cd": "0.28",
     "ratio_LD": "-3.50",
     "frontalAreaOverride": "0.00",
-    "aeroBalance_f": "0.40",
+    "aeroBalance_f": "0.35",
     "aero_sensitivity": [
         "120.00",
         "75.00"
@@ -71,5 +71,11 @@
                 "0"
             ]
         }
-    ]
+    ],
+    "gearGain": {
+        "x": 0.00,
+        "y": 0.05,
+        "z": 0.3,
+        "w": 0.1
+    }
 }

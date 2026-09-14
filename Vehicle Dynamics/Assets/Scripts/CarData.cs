@@ -68,4 +68,8 @@ public class CarData
     public string frontalAreaOverride; //override the normal calculations, in m^2
     public string aeroBalance_f; //front, fraction
     public string[] aero_sensitivity;
+
+    //Effects
+    public Vector4[] engineGain;
+    public Vector4 gearGain;
 }

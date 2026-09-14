@@ -19,7 +19,7 @@ MonoBehaviour:
     width: 1706.6667
     height: 976
   m_ShowMode: 4
-  m_Title: Hierarchy
+  m_Title: Inspector
   m_RootView: {fileID: 2}
   m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
@@ -118,7 +118,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 1
-  controlID: 5232
+  controlID: 36914
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -144,7 +144,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 0
-  controlID: 5233
+  controlID: 36915
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -170,7 +170,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 5234
+  controlID: 36916
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -197,7 +197,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 56}
   m_MaxSize: {x: 24288, y: 8096}
   vertical: 0
-  controlID: 5235
+  controlID: 36917
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -323,8 +323,8 @@ MonoBehaviour:
     y: 0
     width: 435.33325
     height: 920
-  m_MinSize: {x: 275, y: 50}
-  m_MaxSize: {x: 4000, y: 4000}
+  m_MinSize: {x: 276, y: 76}
+  m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 20}
   m_Panes:
   - {fileID: 20}
@@ -740,15 +740,23 @@ MonoBehaviour:
   m_SceneHierarchy:
     m_TreeViewState:
       scrollPos: {x: 0, y: 0}
-      m_SelectedIDs: []
+      m_SelectedIDs:
+      - m_Data: 146964
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -348476
-      - m_Data: -348114
-      - m_Data: -326774
+      - m_Data: -1796868
+      - m_Data: -1796506
+      - m_Data: -1775156
+      - m_Data: -111460
+      - m_Data: -72086
+      - m_Data: -71724
+      - m_Data: -50374
       - m_Data: -1336
-      - m_Data: 47040
+      - m_Data: 125842
+      - m_Data: 129650
+      - m_Data: 131508
+      - m_Data: 143362
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1257,9 +1265,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 250.2364, y: -15.815681, z: 447.14185}
+    m_Target: {x: 247.0613, y: -14.055854, z: 456.2315}
     speed: 2
-    m_Value: {x: 250.2364, y: -15.815681, z: 447.14185}
+    m_Value: {x: 247.0613, y: -14.055854, z: 456.2315}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1305,13 +1313,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: -0.16104677, y: 0.383478, z: -0.06839129, w: -0.9072091}
+    m_Target: {x: -0.020639611, y: 0.31362298, z: -0.0070709283, w: -0.9496671}
     speed: 2
-    m_Value: {x: -0.16099067, y: 0.3833444, z: -0.068367474, w: -0.9068931}
+    m_Value: {x: -0.020639611, y: 0.31362298, z: -0.0070709283, w: -0.94966716}
   m_Size:
-    m_Target: 2.3925006
+    m_Target: 7.586129
     speed: 2
-    m_Value: 2.3925006
+    m_Value: 7.586129
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1394,7 +1402,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets/Resources/Shells
+    - Assets/Sounds/Engine
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1404,18 +1412,18 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets/Resources/Shells
+  - Assets/Sounds/Engine
   m_LastFoldersGridSize: -1
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
     m_IsLocked: 0
   m_LastLocalAssetsSearchArea: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 127.33331}
+    scrollPos: {x: 0, y: 239.33331}
     m_SelectedIDs:
-    - m_Data: 74356
+    - m_Data: 146964
     m_LastClickedID:
-      m_Data: 74356
+      m_Data: 146964
     m_ExpandedIDs:
     - m_Data: 0
     - m_Data: 74232
@@ -1424,6 +1432,7 @@ MonoBehaviour:
     - m_Data: 74238
     - m_Data: 74240
     - m_Data: 74242
+    - m_Data: 74370
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1492,8 +1501,9 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
   m_ListAreaState:
-    m_SelectedInstanceIDs: []
-    m_LastClickedInstanceID: 0
+    m_SelectedInstanceIDs:
+    - m_Data: 146964
+    m_LastClickedInstanceID: 146964
     m_HadKeyboardFocusLastEvent: 1
     m_ExpandedInstanceIDs: []
     m_RenameOverlay:
