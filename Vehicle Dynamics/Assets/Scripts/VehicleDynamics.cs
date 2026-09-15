@@ -1261,6 +1261,7 @@ public class VehicleDynamics : MonoBehaviour
         data.tire_damp = tire_damp.ToString("F" + dig.ToString());
         data.rolling_resistance = rolling_resistance.ToString("F" + dig.ToString());
         data.track_tire = track_tire.ToString("F" + dig.ToString());
+        data.base_tire_groove = base_tire_groove.ToString("F" + dig.ToString());
 
         //Suspension
         data.clearance = clearance.ToString("F" + dig.ToString());
@@ -1357,6 +1358,7 @@ public class VehicleDynamics : MonoBehaviour
         tire_damp = float.Parse(data.tire_damp);
         rolling_resistance = float.Parse(data.rolling_resistance);
         track_tire = float.Parse(data.track_tire);
+        base_tire_groove = float.Parse(data.base_tire_groove);
 
         //Suspension
         clearance = float.Parse(data.clearance);
@@ -1441,12 +1443,13 @@ public class VehicleDynamics : MonoBehaviour
         tireSound[1].transform.localPosition = FA + new Vector3(trackwidth/2, tirePos[1] - tireDiam/2, 0f);
         tireSound[2].transform.localPosition = RA + new Vector3(-trackwidth/2, tirePos[2] - tireDiam/2, 0f);
         tireSound[3].transform.localPosition = RA + new Vector3(trackwidth/2, tirePos[3] - tireDiam/2, 0f);
+        Surface sf = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove);
         for(int i=0; i<4; i++)
         {
             AudioSource audio = tireSound[i].GetComponent<AudioSource>();
             
             float factor = gripScaling[i];
-            float vol_t = surfaces[surfaceNr].baseVol_tire;
+            float vol_t = sf.baseVol_tire;
             float vol_for_pitch = 0;
 
             if(factor > tire_threshold && ctrVel[i].magnitude > 1 && contactForce[i].y > 0.05f * sprungMass)
@@ -1454,21 +1457,21 @@ public class VehicleDynamics : MonoBehaviour
                 if(factor < 1)
                 {
                     float add = 0.65f * (tire_audio_sens.Evaluate(factor) - tire_threshold);
-                    vol_t += add * surfaces[surfaceNr].volMultiplier_tire;
+                    vol_t += add * sf.volMultiplier_tire;
                     vol_for_pitch += add;
                 }
                 else
                 {
                     float add = 1 - tire_threshold;
-                    vol_t += add * surfaces[surfaceNr].volMultiplier_tire;
+                    vol_t += add * sf.volMultiplier_tire;
                     vol_for_pitch += add;
                 }
             }
             if(Mathf.Abs(wheelTorque[i]) < 5) vol_t *= Mathf.Clamp01(ctrVel[i].magnitude / 15);
 
             audio.volume = Mathf.Lerp(audio.volume, vol_t * sfx_volume / 5, 0.2f);
-            audio.pitch = surfaces[surfaceNr].basePitch_tire + vol_for_pitch * surfaces[surfaceNr].pitchMultiplier_tire;
-            audio.clip = surfaces[surfaceNr].tire_noise;
+            audio.pitch = sf.basePitch_tire + vol_for_pitch * sf.pitchMultiplier_tire;
+            audio.clip = sf.tire_noise;
 
             if(!audio.isPlaying) audio.Play();
 
@@ -1818,15 +1821,11 @@ public class VehicleDynamics : MonoBehaviour
             interp.y = interp.x;
             interp.x = temp;
         }
-
         if(interp.x == interp.y) return surfaces[(int)interp.x];
-        surf.baseVol_tire = float.NaN;
-        surf.volMultiplier_tire = float.NaN;
-        surf.basePitch_tire = float.NaN;
-        surf.pitchMultiplier_tire = float.NaN;
 
+        //Interpolate grip
         groove = Mathf.Clamp01(groove);
-        float threshold = 0.33f;
+        float threshold = 0.5f;
         float lerp = interp.z;
         if(interp.z > threshold)
         {
@@ -1842,7 +1841,31 @@ public class VehicleDynamics : MonoBehaviour
         surf.D = Mathf.Lerp(surfaces[(int)interp.x].D, surfaces[(int)interp.y].D, lerp);
         surf.E = Mathf.Lerp(surfaces[(int)interp.x].E, surfaces[(int)interp.y].E, lerp);
 
-        surf.name = surfaces[(int)interp.x].name + " " + (1-interp.z).ToString("F2") + ", " + surfaces[(int)interp.y].name + " " + interp.z.ToString("F2") + ", True " + lerp.ToString("F2");
+        surf.name = "Not-Lerp " + (1-lerp).ToString("F2") + "\n" + surfaces[(int)interp.x].name + " " + (1-interp.z).ToString("F2") + ", " + surfaces[(int)interp.y].name + " " + interp.z.ToString("F2");
+
+        //Interpolate sound
+        if(surfaces[(int)interp.x].tire_noise == surfaces[(int)interp.y].tire_noise)
+        {
+            surf.baseVol_tire = Mathf.Lerp(surfaces[(int)interp.x].baseVol_tire, surfaces[(int)interp.y].baseVol_tire, interp.z);
+            surf.volMultiplier_tire = Mathf.Lerp(surfaces[(int)interp.x].volMultiplier_tire, surfaces[(int)interp.y].volMultiplier_tire, interp.z);
+            surf.basePitch_tire = Mathf.Lerp(surfaces[(int)interp.x].basePitch_tire, surfaces[(int)interp.y].basePitch_tire, interp.z);
+            surf.pitchMultiplier_tire = Mathf.Lerp(surfaces[(int)interp.x].pitchMultiplier_tire, surfaces[(int)interp.y].pitchMultiplier_tire, interp.z);
+            surf.tire_noise = surfaces[(int)interp.x].tire_noise;
+        }
+        else
+        {
+            int index = (int)interp.x;
+            if(interp.z > threshold/2)
+            {
+                index = (int)interp.y;
+            }
+
+            surf.baseVol_tire = surfaces[index].baseVol_tire;
+            surf.volMultiplier_tire = surfaces[index].volMultiplier_tire;
+            surf.basePitch_tire = surfaces[index].basePitch_tire;
+            surf.pitchMultiplier_tire = surfaces[index].pitchMultiplier_tire;
+            surf.tire_noise = surfaces[index].tire_noise;
+        }
 
         return surf;
     }

@@ -19,6 +19,7 @@
     "tire_damp": "50.00",
     "rolling_resistance": "0.01",
     "track_tire": "0.80",
+    "base_tire_groove": "0.10",
     "clearance": "0.08",
     "ackermann_percent": "-0.45",
     "wheelMass": "20.00",

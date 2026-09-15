@@ -32,6 +32,7 @@ public class CarData
     public string tire_damp; //the damping coefficient of the tire in N/(m/s)
     public string rolling_resistance;
     public string track_tire;
+    public string base_tire_groove;
 
     //Suspension
     public string clearance; //at static loaded conditions, in m
