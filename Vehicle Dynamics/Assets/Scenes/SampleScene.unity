@@ -345,7 +345,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.7
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -2811,20 +2811,20 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 0
       value: 0
-      inSlope: 0
-      outSlope: 0
+      inSlope: 0.15584415
+      outSlope: 0.15584415
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
-      outWeight: 0
+      outWeight: 0.2138889
     - serializedVersion: 3
       time: 1
       value: 1
-      inSlope: 2.4537864
-      outSlope: 2.4537864
+      inSlope: 1.7402606
+      outSlope: 1.7402606
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.047222137
+      inWeight: 0.061111093
       outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
@@ -2953,6 +2953,9 @@ MonoBehaviour:
     pitchMultiplier_tire: 0.35
     tire_noise: {fileID: 8300000, guid: c28d82c57dc75744a83994c179c39dbe, type: 3}
   surfaceNr: 0
+  surfaceInterp: {x: 0, y: 1, z: 0}
+  base_tire_groove: 0
+  extra_tire_groove: 0
   nrOfTireRays: 10
   clearance: 0.1
   ackermann_percent: 0.3
@@ -4100,7 +4103,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.7
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -16775,7 +16778,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.7
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -16974,8 +16977,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 10
-  m_fontSizeBase: 10
+  m_fontSize: 8
+  m_fontSizeBase: 8
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -17013,7 +17016,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 5.125667, y: 14.3198185, z: 38.949905, w: 5.1551228}
+  m_margin: {x: 5.125667, y: 14.3198185, z: 17.615784, w: 5.1551228}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -22567,7 +22570,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.7
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -29258,7 +29261,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.7
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -29387,7 +29390,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.7
       inSlope: 0
       outSlope: 0
       tangentMode: 0

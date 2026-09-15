@@ -9,6 +9,7 @@ using UnityEngine.UI;
 using TMPro;
 using UnityEngine.VFX;
 using System.Collections.Generic;
+using NUnit.Framework.Constraints;
 
 [System.Serializable]
 public class Surface
@@ -73,6 +74,9 @@ public class VehicleDynamics : MonoBehaviour
     [Range(0,1)] public float track_tire;
     public Surface[] surfaces;
     public int surfaceNr;
+    public Vector3 surfaceInterp; //x is index of 1st surface; y is index of 2nd surface; z is interpolate amount
+    [Range(0,1)] public float base_tire_groove;
+    [Range(-1,1)] public float extra_tire_groove;
     public float nrOfTireRays;
     
     [Header("Suspension")]
@@ -662,7 +666,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Grip Force
-        Surface sf = surfaces[surfaceNr];
+        Surface sf = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove);
 
         float B = sf.B * (1 + 0.4375f * track_tire);
         float C = sf.C * (1 - 0.125f * track_tire);
@@ -1038,7 +1042,7 @@ public class VehicleDynamics : MonoBehaviour
         else
         {
             float maxAng = maxSteerAngle - steerMaxNerf * Mathf.Pow(localVel.magnitude, 0.55f);
-            maxAng = Mathf.Clamp(maxAng, OptimalSlip(surfaceNr, track_tire).x, maxSteerAngle);
+            maxAng = Mathf.Clamp(maxAng, OptimalSlip(InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove), track_tire).x, maxSteerAngle);
             
             float steer_raw = Steer.ReadValue<float>();
             steerAngle = sensitivity.Evaluate(Mathf.Abs(steer_raw)) * Mathf.Sign(steer_raw) * maxAng;
@@ -1139,14 +1143,12 @@ public class VehicleDynamics : MonoBehaviour
     }
 
     //Find optimal slip angle and ratio
-    Vector2 OptimalSlip(int surface, float tire)
+    Vector2 OptimalSlip(Surface sf, float tire)
     {
         Vector2 best_a = Vector2.zero; //first the angle, then the max value
         Vector2 best_r = Vector2.zero;
         for(int i=0; i<400; i++)
         {
-            Surface sf = surfaces[surface];
-
             float ang = (i/10f) * Mathf.Deg2Rad;
             float rat = i/100f;
 
@@ -1439,7 +1441,6 @@ public class VehicleDynamics : MonoBehaviour
         tireSound[1].transform.localPosition = FA + new Vector3(trackwidth/2, tirePos[1] - tireDiam/2, 0f);
         tireSound[2].transform.localPosition = RA + new Vector3(-trackwidth/2, tirePos[2] - tireDiam/2, 0f);
         tireSound[3].transform.localPosition = RA + new Vector3(trackwidth/2, tirePos[3] - tireDiam/2, 0f);
-
         for(int i=0; i<4; i++)
         {
             AudioSource audio = tireSound[i].GetComponent<AudioSource>();
@@ -1619,7 +1620,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void UI_manager()
     {
-        basicText.text = "";
+        basicText.text = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove).name;
 
         //Pane Central
         for(int i=0; i<tireImg.Length; i++)
@@ -1804,5 +1805,45 @@ public class VehicleDynamics : MonoBehaviour
         this.transform.parent = null;
 
         VehicleSetUp();
+    }
+
+    Surface InterpolateSurface(Vector3 interp, float groove)
+    {
+        Surface surf = new Surface();
+
+        //Check which surface has higher grip
+        if(surfaces[(int)interp.x].D < surfaces[(int)interp.y].D)
+        {
+            float temp = interp.y;
+            interp.y = interp.x;
+            interp.x = temp;
+        }
+
+        if(interp.x == interp.y) return surfaces[(int)interp.x];
+        surf.baseVol_tire = float.NaN;
+        surf.volMultiplier_tire = float.NaN;
+        surf.basePitch_tire = float.NaN;
+        surf.pitchMultiplier_tire = float.NaN;
+
+        groove = Mathf.Clamp01(groove);
+        float threshold = 0.33f;
+        float lerp = interp.z;
+        if(interp.z > threshold)
+        {
+            lerp -= groove * Mathf.Abs(interp.z - threshold);
+        }
+        else
+        {
+            lerp += groove * Mathf.Abs(interp.z - threshold);
+        }
+
+        surf.B = Mathf.Lerp(surfaces[(int)interp.x].B, surfaces[(int)interp.y].B, lerp);
+        surf.C = Mathf.Lerp(surfaces[(int)interp.x].C, surfaces[(int)interp.y].C, lerp);
+        surf.D = Mathf.Lerp(surfaces[(int)interp.x].D, surfaces[(int)interp.y].D, lerp);
+        surf.E = Mathf.Lerp(surfaces[(int)interp.x].E, surfaces[(int)interp.y].E, lerp);
+
+        surf.name = surfaces[(int)interp.x].name + " " + (1-interp.z).ToString("F2") + ", " + surfaces[(int)interp.y].name + " " + interp.z.ToString("F2") + ", True " + lerp.ToString("F2");
+
+        return surf;
     }
 }
