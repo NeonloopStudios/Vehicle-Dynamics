@@ -1163,14 +1163,36 @@ public class VehicleDynamics : MonoBehaviour
                     if(infoIndex.x >= infoMax.x) infoIndex.x = 0;
                 }
                 
-                if(infoIndex.x == 0)
+                if(infoIndex.x == 0) //Setup
                 {
                     if(infoIndex.y == 1)
                     {
                         CarChange(1);
                     }
+                    if(infoIndex.y == 2)
+                    {
+                        if(extra_ARB[0] < 0.98f) extra_ARB[0] += 0.05f;
+                    }
+                    if(infoIndex.y == 3)
+                    {
+                        if(extra_ARB[1] < 0.98f) extra_ARB[1] += 0.05f;
+                    }
+                    if(infoIndex.y == 4)
+                    {
+                        if(brakeBias_f < 0.98f) brakeBias_f += 0.05f;
+                        brakeBias_r = 1 - brakeBias_f;
+                    }
+                    if(infoIndex.y == 5)
+                    {
+                        if(aeroBalance_f < 0.98f) aeroBalance_f += 0.05f;
+                        aeroBalance_r = 1 - aeroBalance_f;
+                    }
+                    if(infoIndex.y == 6)
+                    {
+                        lockDifferential = !lockDifferential;
+                    }
                 }
-                else if(infoIndex.x == 1)
+                else if(infoIndex.x == 1) //Circuit
                 {
                     if(infoIndex.y == 1)
                     {
@@ -1220,14 +1242,36 @@ public class VehicleDynamics : MonoBehaviour
                     if(infoIndex.x < 0) infoIndex.x = infoMax.x - 1;
                 }
                 
-                if(infoIndex.x == 0)
+                if(infoIndex.x == 0) //Setup
                 {
                     if(infoIndex.y == 1)
                     {
                         CarChange(-1);
                     }
+                    if(infoIndex.y == 2)
+                    {
+                        if(extra_ARB[0] > -0.98f) extra_ARB[0] -= 0.05f;
+                    }
+                    if(infoIndex.y == 3)
+                    {
+                        if(extra_ARB[1] > -0.98f) extra_ARB[1] -= 0.05f;
+                    }
+                    if(infoIndex.y == 4)
+                    {
+                        if(brakeBias_f > 0.02f) brakeBias_f -= 0.05f;
+                        brakeBias_r = 1 - brakeBias_f;
+                    }
+                    if(infoIndex.y == 5)
+                    {
+                        if(aeroBalance_f > 0.02f) aeroBalance_f -= 0.05f;
+                        aeroBalance_r = 1 - aeroBalance_f;
+                    }
+                    if(infoIndex.y == 6)
+                    {
+                        lockDifferential = !lockDifferential;
+                    }
                 }
-                else if(infoIndex.x == 1)
+                else if(infoIndex.x == 1) //Circuit
                 {
                     if(infoIndex.y == 1)
                     {
@@ -1823,16 +1867,33 @@ public class VehicleDynamics : MonoBehaviour
         gText.text = (trueAccel.magnitude / g).ToString("F2") + " g";
 
         //Info Panel
-        indicator.localPosition = new Vector3(indicator.localPosition.x, 40 - 9.7f * infoIndex.y, indicator.localPosition.z);
+        indicator.localPosition = new Vector3(indicator.localPosition.x, 40 - 9.8f * infoIndex.y, indicator.localPosition.z);
         infoText[0].text = "Tab \n";
         infoText[1].text = "";
         if(infoIndex.x == 0)
         {
-            infoMax.y = 2;
+            infoMax.y = 7;
             infoText[1].text += "SETUP \n";
 
             infoText[0].text += "Vehicle \n";
             infoText[1].text += carName + "\n";
+
+            infoText[0].text += "Front ARB \n";
+            string sign1 = (extra_ARB[0] > 0) ? "+" : "";
+            infoText[1].text += sign1 + extra_ARB[0].ToString("F2") + "\n";
+
+            infoText[0].text += "Rear ARB \n";
+            string sign2 = (extra_ARB[1] > 0) ? "+" : "";
+            infoText[1].text += sign2 + extra_ARB[1].ToString("F2") + "\n";
+
+            infoText[0].text += "Brake Bias \n";
+            infoText[1].text += brakeBias_f.ToString("F2") + " front \n";
+
+            infoText[0].text += "Aero Balance \n";
+            infoText[1].text += aeroBalance_f.ToString("F2") + " front \n";
+
+            infoText[0].text += "Locked Differential \n";
+            infoText[1].text += lockDifferential + "\n";
         }
         else if(infoIndex.x == 1)
         {
