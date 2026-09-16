@@ -151,6 +151,8 @@ public class VehicleDynamics : MonoBehaviour
     public TMP_Text gText;
     public TMP_Text lapText;
     public TMP_Text pbText;
+    public TMP_Text[] infoText = new TMP_Text[2];
+    public Transform indicator;
     public ParticleSystem[] tireFumes;
 
     //PRIVATE
@@ -212,7 +214,9 @@ public class VehicleDynamics : MonoBehaviour
     string circuit_name;
     int circuit_nr;
     GameObject circuit_obj;
-    bool circuit_change;
+    int circuit_change = 0;
+    Vector3Int infoIndex; //x is tab; y is row; z is 0 when the panel is closed and 1 when open
+    Vector2Int infoMax; //x is max number of tabs; y is max number of rows per tab (including tab)
 
     //PID Force
     [Header("PID Force")]
@@ -233,7 +237,8 @@ public class VehicleDynamics : MonoBehaviour
     InputAction Upshift;
     InputAction Downshift;
     InputAction Handbrake;
-    InputAction CarChange;
+    InputAction PanelUp;
+    InputAction OpenPanel;
     InputAction NextCam;
     InputAction PrevCam;
     InputAction CircuitChange;
@@ -252,7 +257,8 @@ public class VehicleDynamics : MonoBehaviour
         Upshift = playerInput.actions.FindAction("Upshift");
         Downshift = playerInput.actions.FindAction("Downshift");
         Handbrake = playerInput.actions.FindAction("Handbrake");
-        CarChange = playerInput.actions.FindAction("CarChange");
+        PanelUp = playerInput.actions.FindAction("PanelUp");
+        OpenPanel = playerInput.actions.FindAction("OpenPanel");
         NextCam = playerInput.actions.FindAction("NextCam");
         PrevCam = playerInput.actions.FindAction("PrevCam");
         CircuitChange = playerInput.actions.FindAction("CircuitChange");
@@ -383,11 +389,13 @@ public class VehicleDynamics : MonoBehaviour
         rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
 
         //Testing, track change
-        if (circuit_change)
+        if (circuit_change != 0)
         {
-            int nr = (circuit_nr < circuits.Length - 1) ? circuit_nr + 1 : 0;
+            int nr = circuit_nr + circuit_change;
+            nr = (nr < circuits.Length) ? nr : 0;
+            nr = (nr >= 0) ? nr : circuits.Length - 1;
             ChangeTrack(circuits[nr].name);
-            circuit_change = false;
+            circuit_change = 0;
         }
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + wheelTorque[2] + "   " + (contactForce[2].z * tireDiam * 0.5f));
@@ -522,6 +530,14 @@ public class VehicleDynamics : MonoBehaviour
             engineSound[i].volume = 0;
         }
         gearSound.volume = 0;
+        if(base_tire_groove + extra_tire_groove > 1)
+        {
+            extra_tire_groove = 1 - base_tire_groove;
+        }
+        else if(base_tire_groove + extra_tire_groove < 0)
+        {
+            extra_tire_groove = 0;
+        }
     }
 
     void Instruments()
@@ -666,7 +682,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Grip Force
-        Surface sf = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove);
+        Surface sf = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, true);
 
         float B = sf.B * (1 + 0.4375f * track_tire);
         float C = sf.C * (1 - 0.125f * track_tire);
@@ -1042,7 +1058,7 @@ public class VehicleDynamics : MonoBehaviour
         else
         {
             float maxAng = maxSteerAngle - steerMaxNerf * Mathf.Pow(localVel.magnitude, 0.55f);
-            maxAng = Mathf.Clamp(maxAng, OptimalSlip(InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove), track_tire).x, maxSteerAngle);
+            maxAng = Mathf.Clamp(maxAng, OptimalSlip(InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, false), track_tire).x, maxSteerAngle);
             
             float steer_raw = Steer.ReadValue<float>();
             steerAngle = sensitivity.Evaluate(Mathf.Abs(steer_raw)) * Mathf.Sign(steer_raw) * maxAng;
@@ -1081,65 +1097,189 @@ public class VehicleDynamics : MonoBehaviour
             gear = saveGear;
         }
 
-        //Camera Change
-        if (NextCam.WasPressedThisFrame())
-        {
-            if(camIndex < camPos.Length - 1)
-            {
-                camIndex++;
-            }
-            else
-            {
-                camIndex = 0;
-            }
-        }
-        if (PrevCam.WasPressedThisFrame())
-        {
-            if(camIndex > 0)
-            {
-                camIndex--;
-            }
-            else
-            {
-                camIndex = camPos.Length-1;
-            }
-        }
-
         //Ignition
-        if (Ignition.WasPressedThisFrame())
+        if (Ignition.WasPressedThisFrame() && infoIndex.z == 0)
         {
             engineOn = !engineOn;
         }
 
-        //Testing, car change
-        if (CarChange.WasPressedThisFrame())
+        //Info Panel Navigation
+        if (OpenPanel.WasPressedThisFrame())
         {
-            //Find current car
-            List<CarData> cars = FileHandler.LoadAllCars();
-            int index = 0;
-            for(int i=0; i<cars.Count; i++)
+            if(infoIndex.z == 0)
             {
-                if(cars[i].carName == carName)
+                infoIndex.z = 1;
+            }
+            else
+            {
+                infoIndex.z = 0;
+                infoIndex.y = 0;
+            }
+        }
+        if (PanelUp.WasPressedThisFrame() && infoIndex.z == 1)
+        {
+            if(infoIndex.y > 0)
+            {
+                infoIndex.y--;
+            }
+            else
+            {
+                infoIndex.y = infoMax.y - 1;
+            }
+        }
+        if (Ignition.WasPressedThisFrame() && infoIndex.z == 1)
+        {
+            if(infoIndex.y < infoMax.y - 1)
+            {
+                infoIndex.y++;
+            }
+            else
+            {
+                infoIndex.y = 0;
+            }
+        }
+
+        //Camera Change and Info Panel Switching
+        infoMax.x = 2;
+        if (NextCam.WasPressedThisFrame())
+        {
+            if(infoIndex.z == 0)
+            {
+                if(camIndex < camPos.Length - 1)
                 {
-                    index = i;
+                    camIndex++;
+                }
+                else
+                {
+                    camIndex = 0;
                 }
             }
-            index = (index < cars.Count - 1) ? index + 1 : 0;
-            
-            //Load next car
-            FromCarData(cars[index].carName);
-
-            if(gear!=0) gear = gearRatio.Length - 1;
-            prevLap[1] = 0;
-            prevLap[0] = 0;
-            thisLap = -1;
+            else
+            {
+                //Tab
+                if(infoIndex.y == 0)
+                {
+                    infoIndex.x++;
+                    if(infoIndex.x >= infoMax.x) infoIndex.x = 0;
+                }
+                
+                if(infoIndex.x == 0)
+                {
+                    if(infoIndex.y == 1)
+                    {
+                        CarChange(1);
+                    }
+                }
+                else if(infoIndex.x == 1)
+                {
+                    if(infoIndex.y == 1)
+                    {
+                        circuit_change = 1;
+                    }
+                    if(infoIndex.y == 2)
+                    {
+                        surfaceInterp.x += 1;
+                        if(surfaceInterp.x >= surfaces.Length) surfaceInterp.x = 0;
+                    }
+                    if(infoIndex.y == 3)
+                    {
+                        surfaceInterp.y += 1;
+                        if(surfaceInterp.y >= surfaces.Length) surfaceInterp.y = 0;
+                    }
+                    if(infoIndex.y == 4)
+                    {
+                        surfaceInterp.z += 0.1f;
+                        surfaceInterp.z = Mathf.Clamp01(surfaceInterp.z);
+                    }
+                    if(infoIndex.y == 5)
+                    {
+                        if(base_tire_groove + extra_tire_groove < 0.95f) extra_tire_groove += 0.1f;
+                    }
+                }
+            }
         }
-
-        //Testing, circuit change
-        if (CircuitChange.WasPressedThisFrame())
+        if (PrevCam.WasPressedThisFrame())
         {
-            circuit_change = true;
+            if(infoIndex.z == 0)
+            {
+                if(camIndex > 0)
+                {
+                    camIndex--;
+                }
+                else
+                {
+                    camIndex = camPos.Length-1;
+                }
+            }
+            else
+            {
+                //Tab
+                if(infoIndex.y == 0)
+                {
+                    infoIndex.x--;
+                    if(infoIndex.x < 0) infoIndex.x = infoMax.x - 1;
+                }
+                
+                if(infoIndex.x == 0)
+                {
+                    if(infoIndex.y == 1)
+                    {
+                        CarChange(-1);
+                    }
+                }
+                else if(infoIndex.x == 1)
+                {
+                    if(infoIndex.y == 1)
+                    {
+                        circuit_change = -1;
+                    }
+                    if(infoIndex.y == 2)
+                    {
+                        surfaceInterp.x -= 1;
+                        if(surfaceInterp.x < 0) surfaceInterp.x = surfaces.Length - 1;
+                    }
+                    if(infoIndex.y == 3)
+                    {
+                        surfaceInterp.y -= 1;
+                        if(surfaceInterp.y < 0) surfaceInterp.y = surfaces.Length - 1;
+                    }
+                    if(infoIndex.y == 4)
+                    {
+                        surfaceInterp.z -= 0.1f;
+                        surfaceInterp.z = Mathf.Clamp01(surfaceInterp.z);
+                    }
+                    if(infoIndex.y == 5)
+                    {
+                        if(base_tire_groove + extra_tire_groove > 0.05f) extra_tire_groove -= 0.1f;
+                    }
+                }
+            }
         }
+    }
+
+    void CarChange(int direction)
+    {
+        //Find current car
+        List<CarData> cars = FileHandler.LoadAllCars();
+        int index = 0;
+        for(int i=0; i<cars.Count; i++)
+        {
+            if(cars[i].carName == carName)
+            {
+                index = i;
+            }
+        }
+        index = index + direction;
+        index = (index < cars.Count) ? index : 0;
+        index = (index >= 0) ? index : cars.Count - 1;
+            
+        //Load next car
+        FromCarData(cars[index].carName);
+
+        if(gear!=0) gear = gearRatio.Length - 1;
+        prevLap[1] = 0;
+        prevLap[0] = 0;
+        thisLap = -1;
     }
 
     //Find optimal slip angle and ratio
@@ -1443,7 +1583,7 @@ public class VehicleDynamics : MonoBehaviour
         tireSound[1].transform.localPosition = FA + new Vector3(trackwidth/2, tirePos[1] - tireDiam/2, 0f);
         tireSound[2].transform.localPosition = RA + new Vector3(-trackwidth/2, tirePos[2] - tireDiam/2, 0f);
         tireSound[3].transform.localPosition = RA + new Vector3(trackwidth/2, tirePos[3] - tireDiam/2, 0f);
-        Surface sf = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove);
+        Surface sf = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, false);
         for(int i=0; i<4; i++)
         {
             AudioSource audio = tireSound[i].GetComponent<AudioSource>();
@@ -1623,7 +1763,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void UI_manager()
     {
-        basicText.text = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove).name;
+        basicText.text = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, false).name;
 
         //Pane Central
         for(int i=0; i<tireImg.Length; i++)
@@ -1681,6 +1821,40 @@ public class VehicleDynamics : MonoBehaviour
         float scaling = 0.5f * bg_width / (g * 1.5f * brakeTarget_g);
         gBall.transform.localPosition = new Vector3(Mathf.Clamp(-trueAccel.x * scaling, -bg_width/2.1f, bg_width/2.1f), Mathf.Clamp(-trueAccel.z * scaling, -bg_width/2.1f, bg_width/2.1f), 0);
         gText.text = (trueAccel.magnitude / g).ToString("F2") + " g";
+
+        //Info Panel
+        indicator.localPosition = new Vector3(indicator.localPosition.x, 40 - 9.7f * infoIndex.y, indicator.localPosition.z);
+        infoText[0].text = "Tab \n";
+        infoText[1].text = "";
+        if(infoIndex.x == 0)
+        {
+            infoMax.y = 2;
+            infoText[1].text += "SETUP \n";
+
+            infoText[0].text += "Vehicle \n";
+            infoText[1].text += carName + "\n";
+        }
+        else if(infoIndex.x == 1)
+        {
+            infoMax.y = 6;
+            infoText[1].text += "CIRCUIT \n";
+
+            infoText[0].text += "Circuit \n";
+            infoText[1].text += circuit_name + "\n";
+
+            infoText[0].text += "Surface 1 \n";
+            infoText[1].text += surfaces[(int)surfaceInterp.x].name + "\n";
+
+            infoText[0].text += "Surface 2 \n";
+            infoText[1].text += surfaces[(int)surfaceInterp.y].name + "\n";
+
+            infoText[0].text += "Surface Mixing \n";
+            infoText[1].text += surfaceInterp.z.ToString("F1") + "\n";
+
+            infoText[0].text += "Tire Groove \n";
+            string sign = (extra_tire_groove >= 0) ? "+" : "";
+            infoText[1].text += base_tire_groove.ToString("F1") + " " + sign + extra_tire_groove.ToString("F1") + " = " + (base_tire_groove + extra_tire_groove).ToString("F1");
+        }
     }
 
     void LapTimer()
@@ -1810,7 +1984,7 @@ public class VehicleDynamics : MonoBehaviour
         VehicleSetUp();
     }
 
-    Surface InterpolateSurface(Vector3 interp, float groove)
+    Surface InterpolateSurface(Vector3 interp, float groove, bool canSwapInterp)
     {
         Surface surf = new Surface();
 
@@ -1820,6 +1994,12 @@ public class VehicleDynamics : MonoBehaviour
             float temp = interp.y;
             interp.y = interp.x;
             interp.x = temp;
+
+            if (canSwapInterp)
+            {
+                surfaceInterp.x = interp.x;
+                surfaceInterp.y = interp.y;
+            }
         }
         if(interp.x == interp.y) return surfaces[(int)interp.x];
 

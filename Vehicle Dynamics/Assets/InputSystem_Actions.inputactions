@@ -97,7 +97,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "CarChange",
+                    "name": "PanelUp",
                     "type": "Button",
                     "id": "cb858837-dce2-4d79-ba62-09aeae6810a9",
                     "expectedControlType": "",
@@ -136,6 +136,15 @@
                     "name": "Ignition",
                     "type": "Button",
                     "id": "eeb86585-acce-4b4a-869b-b6872887d5e1",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "OpenPanel",
+                    "type": "Button",
+                    "id": "5f6681c3-ac38-4a42-95c4-093eac845a5b",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -289,11 +298,11 @@
                 {
                     "name": "",
                     "id": "f9f11138-33d8-476b-bb56-7f319ae72e2d",
-                    "path": "<Keyboard>/tab",
+                    "path": "<Keyboard>/upArrow",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "CarChange",
+                    "action": "PanelUp",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -304,14 +313,14 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "CarChange",
+                    "action": "PanelUp",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "7c2d8eff-db6c-4de4-847c-7d3dcfe29e2e",
-                    "path": "<Keyboard>/c",
+                    "path": "<Keyboard>/rightArrow",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -333,7 +342,7 @@
                 {
                     "name": "",
                     "id": "39530610-b46e-4fbe-966e-fb30633082b7",
-                    "path": "<Keyboard>/x",
+                    "path": "<Keyboard>/leftArrow",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -366,7 +375,7 @@
                 {
                     "name": "",
                     "id": "f473b8d5-e8e0-405e-8a05-ce2c02090fe2",
-                    "path": "<Keyboard>/z",
+                    "path": "<Keyboard>/downArrow",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -382,6 +391,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "Ignition",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "f8621a78-13a4-42cf-a6c6-d12512bbb9ba",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "OpenPanel",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0b4da2dc-7fc4-4bca-b3a3-f87e6ffb4469",
+                    "path": "<Gamepad>/buttonNorth",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "OpenPanel",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
