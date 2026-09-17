@@ -3614,6 +3614,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2101433317728116311}
+  - component: {fileID: 4174327442729918281}
   m_Layer: 0
   m_Name: Hoonicorn_v2_rigged_blender_DOWNLOAD_FREE
   m_TagString: Untagged
@@ -3637,6 +3638,37 @@ Transform:
   - {fileID: 2241370178163195807}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4174327442729918281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4705511203076990617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d1dad245196964469e96e7138c5e3f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShellHandler
+  wheels:
+  - {fileID: 4781444017691166744}
+  - {fileID: 4049412676490737848}
+  - {fileID: 3378945421814386168}
+  - {fileID: 8975554392221883272}
+  vert: 
+  rotate: 0
+  camPositions:
+  - pos:
+    - 
+    - 
+    - 
+    rot:
+    - 
+    - 
+    - 
+  resizeCamPos: 0
+  indexToResize: 0
+  carForResize: 
 --- !u!1 &4756345708673057757
 GameObject:
   m_ObjectHideFlags: 0

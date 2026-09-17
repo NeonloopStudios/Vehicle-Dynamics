@@ -1,0 +1,102 @@
+{
+    "carName": "hoonicorn",
+    "wheelbase": "2.74",
+    "trackwidth": "1.85",
+    "height": "1.25",
+    "sprungMass": "1360.00",
+    "COG": [
+        "0.00",
+        "0.42",
+        "-0.20"
+    ],
+    "maxSteerAngle": "48.00",
+    "steerSpeed": "45.00",
+    "steerSpeedNerf": "1.00",
+    "steerMaxNerf": "3.40",
+    "shellName": "hoonicorn",
+    "tireDiam": "0.68",
+    "tire_k": "240000.00",
+    "tire_damp": "45.00",
+    "rolling_resistance": "0.012",
+    "track_tire": "0.60",
+    "base_tire_groove": "0.20",
+    "clearance": "0.10",
+    "ackermann_percent": "0.15",
+    "wheelMass": "24.00",
+    "fq": [
+        "2.60",
+        "2.85"
+    ],
+    "rollGradient": "0.28",
+    "extra_ARB": [
+        "0.90",
+        "-0.90"
+    ],
+    "antiDive": "0.30",
+    "antiLift": "0.20",
+    "ratioDamp_c": "0.38",
+    "ratioDamp_r": "0.48",
+    "is_EV": false,
+    "kw_power": "0",
+    "rated_rpm": "0",
+    "horsepower": "845.00",
+    "redline_rpm": "8000.00",
+    "idle_rpm": "1100.00",
+    "engine_inertia": "0.05",
+    "engine_friction": "0.04",
+    "finalDrive": "3.80",
+    "reverseRatio": "-3.15",
+    "gearRatio": [
+        "0.00",
+        "3.00",
+        "2.10",
+        "1.65",
+        "1.35",
+        "1.15",
+        "0.98"
+    ],
+    "drive": 2,
+    "lockDifferential": false,
+    "brakeTarget_g": "1.90",
+    "brakeBias_f": "0.58",
+    "cd": "0.70",
+    "ratio_LD": "-2.40",
+    "frontalAreaOverride": "0.00",
+    "aeroBalance_f": "0.45",
+    "aero_sensitivity": [
+        "100.00",
+        "60.00"
+    ],
+    "engineGain": [
+        {
+            "x": 0.25,
+            "y": 0.22,
+            "z": 1.0,
+            "w": 2.7
+        },
+        {
+            "x": 0.015,
+            "y": 0.035,
+            "z": 1.0,
+            "w": 1.1
+        },
+        {
+            "x": 0.012,
+            "y": 0.12,
+            "z": 1.0,
+            "w": 2.0
+        },
+        {
+            "x": 0.01,
+            "y": 0.25,
+            "z": 0.5,
+            "w": 1.1
+        }
+    ],
+    "gearGain": {
+        "x": 0.05,
+        "y": 0.13,
+        "z": 0.7,
+        "w": 1.1
+    }
+}
