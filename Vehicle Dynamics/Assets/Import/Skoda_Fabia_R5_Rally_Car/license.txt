@@ -1,0 +1,11 @@
+Model Information:
+* title:	Skoda Fabia R5 Rally Car
+* source:	https://sketchfab.com/3d-models/skoda-fabia-r5-rally-car-fe062f0fd05e43a6a32a88a1aa39ef14
+* author:	SenturyUK (https://sketchfab.com/senturyuk)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Skoda Fabia R5 Rally Car" (https://sketchfab.com/3d-models/skoda-fabia-r5-rally-car-fe062f0fd05e43a6a32a88a1aa39ef14) by SenturyUK (https://sketchfab.com/senturyuk) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

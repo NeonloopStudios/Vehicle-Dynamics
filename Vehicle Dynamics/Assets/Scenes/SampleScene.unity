@@ -2871,7 +2871,7 @@ GameObject:
   - component: {fileID: 549820743}
   - component: {fileID: 549820742}
   m_Layer: 2
-  m_Name: Up
+  m_Name: UpText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2916,7 +2916,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2191\u2191"
+  m_text: Y
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2943,8 +2943,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 12
-  m_fontSizeBase: 12
+  m_fontSize: 7.5
+  m_fontSizeBase: 7.5
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2982,7 +2982,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 1.3643336, y: 15.140322, z: 1.325603, w: 17.696957}
+  m_margin: {x: 1.3643336, y: 15.140322, z: 1.325603, w: 15.531568}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -3405,6 +3405,11 @@ MonoBehaviour:
     localPos: {x: 0, y: 0, z: 0}
     localRot: {x: 0, y: 180, z: 0}
     shell: {fileID: 6968316655275491884, guid: 8b6103d9ed0b33949a48fb2f73ea5315, type: 3}
+  - shellName: dacia_logan
+    cubeScale: {x: 0.65, y: 0.65, z: 0.38}
+    localPos: {x: 0, y: 0, z: 0}
+    localRot: {x: 0, y: 180, z: 0}
+    shell: {fileID: 7749149917548605670, guid: 1e33aa62b3ec8da44886b0f7ed290ed9, type: 3}
   shellName: ferrari_gt3
   tireDiam: 0.68
   tire_k: 220000
@@ -3624,6 +3629,8 @@ MonoBehaviour:
   - {fileID: 175299270}
   - {fileID: 114308562}
   indicator: {fileID: 1206547413}
+  infoPanelObj: {fileID: 1979007586}
+  upPanelObj: {fileID: 1001539394}
   tireFumes:
   - {fileID: 1107758314}
   - {fileID: 1230788385}
@@ -5719,7 +5726,7 @@ GameObject:
   - component: {fileID: 1001539397}
   - component: {fileID: 1001539396}
   m_Layer: 2
-  m_Name: UpBg
+  m_Name: UpBgInfoPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5733,18 +5740,18 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1001539394}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 549820741}
-  m_Father: {fileID: 1979007587}
+  m_Father: {fileID: 1753942664}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 46.97027, y: 56.096306}
-  m_SizeDelta: {x: -93.9391, y: -82.474}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 21.741577, y: 17.309082}
+  m_Pivot: {x: 1, y: 0}
 --- !u!114 &1001539396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11237,7 +11244,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.108, y: 40}
+  m_AnchoredPosition: {x: -0.10800171, y: 40}
   m_SizeDelta: {x: 112.8582, y: 9.1903}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1206547414
@@ -23002,6 +23009,7 @@ RectTransform:
   - {fileID: 377487374}
   - {fileID: 527865019}
   - {fileID: 1979007587}
+  - {fileID: 1001539395}
   m_Father: {fileID: 588978140}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -24416,22 +24424,21 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1979007586}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -0.00087388174}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 548145890}
   - {fileID: 1206547413}
-  - {fileID: 1001539395}
   - {fileID: 175299269}
   - {fileID: 114308561}
   m_Father: {fileID: 1753942664}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 342.1596, y: -199.8}
-  m_SizeDelta: {x: 115.6807, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: 0, y: -105.2}
+  m_SizeDelta: {x: 115.680725, y: 100}
+  m_Pivot: {x: 1, y: 0}
 --- !u!1 &1981110957
 GameObject:
   m_ObjectHideFlags: 0

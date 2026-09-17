@@ -152,7 +152,9 @@ public class VehicleDynamics : MonoBehaviour
     public TMP_Text lapText;
     public TMP_Text pbText;
     public TMP_Text[] infoText = new TMP_Text[2];
-    public Transform indicator;
+    public RectTransform indicator;
+    public GameObject infoPanelObj;
+    public GameObject upPanelObj;
     public ParticleSystem[] tireFumes;
 
     //PRIVATE
@@ -241,7 +243,6 @@ public class VehicleDynamics : MonoBehaviour
     InputAction OpenPanel;
     InputAction NextCam;
     InputAction PrevCam;
-    InputAction CircuitChange;
     InputAction Ignition;
 
     void Awake(){
@@ -261,7 +262,6 @@ public class VehicleDynamics : MonoBehaviour
         OpenPanel = playerInput.actions.FindAction("OpenPanel");
         NextCam = playerInput.actions.FindAction("NextCam");
         PrevCam = playerInput.actions.FindAction("PrevCam");
-        CircuitChange = playerInput.actions.FindAction("CircuitChange");
         Ignition = playerInput.actions.FindAction("Ignition");
     }
 
@@ -312,6 +312,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             UI_timer -= Time.deltaTime;
         }
+        ContinuousUI();
 
         //Lap Timer
         if(thisLap >= 0) thisLap += Time.deltaTime;
@@ -1807,7 +1808,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void UI_manager()
     {
-        basicText.text = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, false).name;
+        basicText.text = "";
 
         //Pane Central
         for(int i=0; i<tireImg.Length; i++)
@@ -1824,8 +1825,9 @@ public class VehicleDynamics : MonoBehaviour
 
             if(tireDisplayMode == 0 && !float.IsNaN(gripScaling[i]))
             {
-                val = gripScaling[i] * 100;
-                col = (val<=100) ? green : yellow;
+                val = (gripScaling[i] <= 1) ? gripScaling[i] : 2 - gripScaling[i];
+                val = 100 * Mathf.Clamp01(val);
+                col = (gripScaling[i] <= 1) ? green : yellow;
             }
 
             tireImg[i].color = col;
@@ -1867,7 +1869,7 @@ public class VehicleDynamics : MonoBehaviour
         gText.text = (trueAccel.magnitude / g).ToString("F2") + " g";
 
         //Info Panel
-        indicator.localPosition = new Vector3(indicator.localPosition.x, 40 - 9.8f * infoIndex.y, indicator.localPosition.z);
+        indicator.anchoredPosition = new Vector2(0, 40 - 9.8f * infoIndex.y);
         infoText[0].text = "Tab \n";
         infoText[1].text = "";
         if(infoIndex.x == 0)
@@ -1916,6 +1918,37 @@ public class VehicleDynamics : MonoBehaviour
             string sign = (extra_tire_groove >= 0) ? "+" : "";
             infoText[1].text += base_tire_groove.ToString("F1") + " " + sign + extra_tire_groove.ToString("F1") + " = " + (base_tire_groove + extra_tire_groove).ToString("F1");
         }
+    }
+
+    void ContinuousUI()
+    {
+        Vector2 panelPos;
+        Vector2 ancPos = infoPanelObj.GetComponent<RectTransform>().anchoredPosition;
+        if(infoIndex.z == 0)
+        {
+            upPanelObj.SetActive(true);
+            upPanelObj.transform.GetChild(0).GetComponent<TMP_Text>().text = (keyboardInput) ? "Tab" : "Y";
+            panelPos = new Vector2(0, -120f);
+        }
+        else
+        {
+            upPanelObj.SetActive(false);
+            panelPos = new Vector2(0, -91.5f + 9.9f*infoMax.y);
+        }
+        float add = (infoIndex.z == 0) ? 0f : 1.5f;
+        Vector2 target;
+        float spd = 0;
+        if((infoIndex.z == 0 && ancPos.y > panelPos.y) || (infoIndex.z == 1 && ancPos.y < panelPos.y))
+        {
+            target = new Vector2(panelPos.x, panelPos.y + add * Mathf.Abs(panelPos.y));
+            spd = 0.1f;
+        }
+        else
+        {
+            target = panelPos;
+            spd = 0.3f;
+        }
+        infoPanelObj.GetComponent<RectTransform>().anchoredPosition = Vector2.Lerp(infoPanelObj.GetComponent<RectTransform>().anchoredPosition, target, spd);
     }
 
     void LapTimer()
