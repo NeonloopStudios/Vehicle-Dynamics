@@ -1,5 +1,7 @@
 using UnityEngine;
+using System;
 using System.IO;
+using System.Collections;
 using System.Collections.Generic;
 
 public static class FileHandler
@@ -37,7 +39,7 @@ public static class FileHandler
         return JsonUtility.FromJson<CarData>(json);
     }
 
-    public static List<CarData> LoadAllCars()
+    public static List<CarData> LoadAllCars(bool ignore = false)
     {
         List<CarData> cars = new List<CarData>();
         CreateDirectory();
@@ -48,7 +50,7 @@ public static class FileHandler
         {
             string json = File.ReadAllText(file);
             CarData car = JsonUtility.FromJson<CarData>(json);
-            cars.Add(car);
+            if(!(ignore && car.loaderIgnore)) cars.Add(car);
         }
 
         return cars;

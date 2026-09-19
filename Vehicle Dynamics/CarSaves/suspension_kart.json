@@ -1,5 +1,6 @@
 {
     "carName": "suspension_kart",
+    "loaderIgnore": false,
     "wheelbase": "1.50",
     "trackwidth": "1.42",
     "height": "0.80",

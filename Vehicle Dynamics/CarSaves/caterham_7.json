@@ -1,8 +1,9 @@
 {
     "carName": "caterham_7",
-    "wheelbase": "2.225",
-    "trackwidth": "1.336",
-    "height": "1.115",
+    "loaderIgnore": false,
+    "wheelbase": "2.23",
+    "trackwidth": "1.34",
+    "height": "1.12",
     "sprungMass": "540.00",
     "COG": [
         "0.00",

@@ -1,5 +1,6 @@
 {
     "carName": "ferrari_gt3",
+    "loaderIgnore": false,
     "wheelbase": "2.66",
     "trackwidth": "1.72",
     "height": "1.19",

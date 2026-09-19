@@ -1,104 +1,103 @@
 {
-    "carName": "ferrari_gt3",
-    "wheelbase": "2.66",
-    "trackwidth": "1.72",
-    "height": "1.19",
-    "sprungMass": "1350.00",
+    "carName": "dacia_logan",
+    "loaderIgnore": true,
+    "wheelbase": "2.63",
+    "trackwidth": "1.47",
+    "height": "3.00",
+    "sprungMass": "1170.00",
     "COG": [
         "0.00",
-        "0.38",
-        "-0.24"
+        "0.40",
+        "0.05"
     ],
-    "maxSteerAngle": "33.00",
-    "steerSpeed": "33.00",
+    "maxSteerAngle": "32.00",
+    "steerSpeed": "38.00",
     "steerSpeedNerf": "1.00",
-    "steerMaxNerf": "3.00",
-    "shellName": "ferrari_gt3",
-    "tireDiam": "0.68",
-    "tire_k": "220000.00",
-    "tire_damp": "50.00",
-    "rolling_resistance": "0.01",
-    "track_tire": "0.60",
+    "steerMaxNerf": "3.10",
+    "shellName": "dacia_logan",
+    "tireDiam": "0.62",
+    "tire_k": "190000.00",
+    "tire_damp": "40.00",
+    "rolling_resistance": "0.015",
+    "track_tire": "0.40",
     "base_tire_groove": "0.00",
-    "clearance": "0.07",
-    "ackermann_percent": "0.30",
-    "wheelMass": "30.00",
+    "clearance": "0.08",
+    "ackermann_percent": "0.6",
+    "wheelMass": "20.00",
     "fq": [
         "2.40",
-        "2.65"
+        "2.60"
     ],
-    "rollGradient": "0.35",
+    "rollGradient": "1.20",
     "extra_ARB": [
-        "0.75",
-        "-0.75"
+        "0.20",
+        "-0.20"
     ],
-    "antiDive": "0.25",
-    "antiLift": "0.15",
-    "ratioDamp_c": "0.35",
-    "ratioDamp_r": "0.45",
+    "antiDive": "0.40",
+    "antiLift": "0.40",
+    "ratioDamp_c": "0.40",
+    "ratioDamp_r": "0.50",
     "is_EV": false,
     "kw_power": "0",
     "rated_rpm": "0",
-    "horsepower": "600.00",
-    "redline_rpm": "8500.00",
-    "idle_rpm": "1250.00",
+    "horsepower": "280.00",
+    "redline_rpm": "7200.00",
+    "idle_rpm": "1000.00",
     "engine_inertia": "0.04",
-    "engine_friction": "0.05",
-    "finalDrive": "4.19",
-    "reverseRatio": "-3.15",
+    "engine_friction": "0.04",
+    "finalDrive": "4.07",
+    "reverseRatio": "-3.54",
     "gearRatio": [
         "0.00",
-        "3.75",
-        "2.35",
-        "1.80",
-        "1.45",
-        "1.23",
-        "1.10",
+        "3.36",
+        "2.13",
+        "1.52",
+        "1.17",
         "0.97",
-        "0.85"
+        "0.82"
     ],
-    "drive": 1,
+    "drive": 0,
     "lockDifferential": false,
-    "brakeTarget_g": "2.20",
-    "brakeBias_f": "0.65",
-    "cd": "0.75",
-    "ratio_LD": "-4.00",
-    "frontalAreaOverride": "0.00",
-    "aeroBalance_f": "0.30",
+    "brakeTarget_g": "0.80",
+    "brakeBias_f": "0.62",
+    "cd": "0.60",
+    "ratio_LD": "-0.083",
+    "frontalAreaOverride": "0",
+    "aeroBalance_f": "0.45",
     "aero_sensitivity": [
-        "120.00",
-        "75.00"
+        "25.00",
+        "18.00"
     ],
     "engineGain": [
         {
-            "x": 0.15000000596046449,
+            "x": 0.10999999940395355,
             "y": 0.10000000149011612,
             "z": 1.0,
-            "w": 2.5
+            "w": 2.700000047683716
         },
         {
-            "x": 0.012000000104308129,
-            "y": 0.028999999165534974,
+            "x": 0.009999999776482582,
+            "y": 0.019999999552965165,
             "z": 1.0,
-            "w": 1.0
+            "w": 1.2999999523162842
         },
         {
-            "x": 0.012000000104308129,
-            "y": 0.11999999731779099,
+            "x": 0.013000000268220902,
+            "y": 0.10000000149011612,
             "z": 1.0,
-            "w": 1.899999976158142
+            "w": 2.0999999046325685
         },
         {
-            "x": 0.012000000104308129,
-            "y": 0.3499999940395355,
-            "z": 0.5,
-            "w": 0.8999999761581421
+            "x": 0.009999999776482582,
+            "y": 0.25,
+            "z": 0.4000000059604645,
+            "w": 1.2000000476837159
         }
     ],
     "gearGain": {
-        "x": 0.05000000074505806,
-        "y": 0.12999999523162843,
-        "z": 0.699999988079071,
-        "w": 1.100000023841858
+        "x": 0.019999999552965165,
+        "y": 0.03999999910593033,
+        "z": 0.4000000059604645,
+        "w": 0.800000011920929
     }
 }

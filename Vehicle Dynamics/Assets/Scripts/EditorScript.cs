@@ -4,6 +4,8 @@ using UnityEngine.PlayerLoop;
 using UnityEngine.UI;
 using TMPro;
 using System.Globalization;
+using System.Collections.Generic;
+using UnityEngine.SceneManagement;
 
 public class EditorScript : MonoBehaviour
 {
@@ -20,7 +22,7 @@ public class EditorScript : MonoBehaviour
     public GameObject saveMenu;
     public TMP_Text saveText;
     public GameObject loadMenu;
-    public TMP_InputField selectLoad;
+    public TMP_Dropdown selectLoad;
 
     [Header("Chassis & Mass")]
     public TMP_InputField carName;
@@ -55,25 +57,22 @@ public class EditorScript : MonoBehaviour
     public TMP_InputField ratioDamp_r;
 
     [Header("Drive & Aero")]
-    // public bool is_EV;
-    // public string kw_power; //for EV
-    // public string rated_rpm; //the rated rpm of the electric motor; leave blank for ICE
-    // public string horsepower; //for ICE; in hp, convert to kW for VehicleDynamics.cs
-    // public string redline_rpm; //for ICE in rpm; leave blank for EV
-    // public string idle_rpm;
-    // public string engine_inertia; //in SI units
-    // public string engine_friction; //as a fraction of the torque at max shaftpower and redline rpm; only for ICE
-    // public string finalDrive; //for each turn of the wheels how many times does the gearbox shaft turn
-    // public string reverseRatio;
-    // public string[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the gearbox shaft how many times does the engine turn
-    // public driveType drive;
-    // public bool lockDifferential;
-    // public string brakeTarget_g; //maximum braking g-force
-    // public string brakeBias_f; //fraction
+    public GameObject ICE;
+    public TMP_Dropdown engineType;
+    public TMP_InputField peakPower;
+    public TMP_Text powerText;
+    public TMP_InputField highRpm;
+    public TMP_Text highRpmText;
+    public TMP_InputField lowRpm;
+    public TMP_InputField engFric;
+    public TMP_InputField engInert;
+    public TMP_InputField finalDrive;
+    public TMP_InputField reverseRatio;
     
     //Private
     CarData data;
     CarData[] revertData = new CarData[3];
+    [HideInInspector] public static string loadCarOnStart;
     Vector3 defaultCamPos;
     float defaultCamFOV;
     Transform camObj;
@@ -84,7 +83,8 @@ public class EditorScript : MonoBehaviour
     void Start()
     {
         //Vehicle
-        data = FileHandler.LoadCar("ferrari_gt3");
+        string name = (loadCarOnStart != null && loadCarOnStart != "") ? loadCarOnStart : "base_car";
+        data = FileHandler.LoadCar(name);
         UpdateVehicle(data);
         revertData[0] = data;
         
@@ -213,6 +213,26 @@ public class EditorScript : MonoBehaviour
         antiLift.text = Round(newData.antiLift, 1, modifier: 100);
         ratioDamp_c.text = newData.ratioDamp_c;
         ratioDamp_r.text = newData.ratioDamp_r;
+
+        //Drive & Aero
+        engineType.value = (newData.is_EV) ? 1 : 0;
+        if (newData.is_EV)
+        {
+            ICE.SetActive(false);
+        }
+        else
+        {
+            ICE.SetActive(true);
+        }
+        powerText.text = (newData.is_EV) ? "kW" : "hp";
+        peakPower.text = (newData.is_EV) ? newData.kw_power : newData.horsepower;
+        highRpmText.text = (newData.is_EV) ? "Rated Speed" : "Redline";
+        highRpm.text = (newData.is_EV) ? newData.rated_rpm : newData.redline_rpm;
+        lowRpm.text = newData.idle_rpm;
+        engFric.text = newData.engine_friction;
+        engInert.text = newData.engine_inertia;
+        finalDrive.text = newData.finalDrive;
+        reverseRatio.text = newData.reverseRatio;
     }
 
     //Collect car data from editor
@@ -262,16 +282,16 @@ public class EditorScript : MonoBehaviour
         newData.ratioDamp_r = Round(ratioDamp_r.text, dig, 0, 1);
 
         //Drive & Aero
-        newData.is_EV = data.is_EV;
-        newData.kw_power = data.kw_power;
-        newData.rated_rpm = data.rated_rpm;
-        newData.horsepower = data.horsepower;
-        newData.redline_rpm = data.redline_rpm;
-        newData.idle_rpm = data.idle_rpm;
-        newData.engine_inertia = data.engine_inertia;
-        newData.engine_friction = data.engine_friction;
-        newData.finalDrive = data.finalDrive;
-        newData.reverseRatio = data.reverseRatio;
+        newData.is_EV = engineType.value == 1;
+        newData.kw_power = (newData.is_EV) ? Round(peakPower.text, dig, 1, 100000) : "0";
+        newData.rated_rpm = (newData.is_EV) ? Round(highRpm.text, dig, 1, 100000) : "0";
+        newData.horsepower = (!newData.is_EV) ? Round(peakPower.text, dig, 1, 100000) : "0";
+        newData.redline_rpm = (!newData.is_EV) ? Round(highRpm.text, dig, 1, 100000) : "0";
+        newData.idle_rpm = (!newData.is_EV) ? Round(lowRpm.text, dig, 1, 100000) : "0";
+        newData.engine_friction = (!newData.is_EV) ? Round(engFric.text, dig, 0, 10) : "0";
+        newData.engine_inertia = Round(engInert.text, dig, 0, 100);
+        newData.finalDrive = Round(finalDrive.text, dig, 0.1f, 100);
+        newData.reverseRatio = Round(reverseRatio.text, dig, -100, 0.1f);
         newData.gearRatio = data.gearRatio;
         newData.drive = data.drive;
         newData.lockDifferential = data.lockDifferential;
@@ -335,6 +355,7 @@ public class EditorScript : MonoBehaviour
 
     public void ConfirmSave()
     {
+        data.loaderIgnore = false;
         FileHandler.SaveCar(data);
         
         blockPanel.SetActive(false);
@@ -345,10 +366,23 @@ public class EditorScript : MonoBehaviour
     {
         blockPanel.SetActive(true);
         loadMenu.SetActive(true);
+
+        List<CarData> cars = FileHandler.LoadAllCars();
+        List<string> carNames = new List<string>();
+        foreach(CarData car in cars)
+        {
+            if(!car.loaderIgnore) carNames.Add(car.carName);
+        }
+        selectLoad.ClearOptions();
+        selectLoad.AddOptions(carNames);
     }
 
     public void ConfirmLoad()
     {
+        data = FileHandler.LoadCar(selectLoad.captionText.text);
+        UpdateVehicle(data);
+        revertData[0] = data;
+        
         blockPanel.SetActive(false);
         loadMenu.SetActive(false);
     }
@@ -358,5 +392,11 @@ public class EditorScript : MonoBehaviour
         blockPanel.SetActive(false);
         saveMenu.SetActive(false);
         loadMenu.SetActive(false);
+    }
+
+    public void TestDrive()
+    {
+        loadCarOnStart = "temp_car";
+        SceneManager.LoadScene("TestArea");
     }
 }

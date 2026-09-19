@@ -13,6 +13,7 @@ public enum driveType
 public class CarData
 {
     public string carName;
+    public bool loaderIgnore;
 
     //Chassis & Mass
     public string wheelbase; //in m

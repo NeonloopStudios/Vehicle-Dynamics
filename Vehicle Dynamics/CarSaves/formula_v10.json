@@ -1,5 +1,6 @@
 {
     "carName": "formula_v10",
+    "loaderIgnore": false,
     "wheelbase": "3.05",
     "trackwidth": "1.47",
     "height": "0.96",

@@ -10,6 +10,7 @@ using TMPro;
 using UnityEngine.VFX;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEngine.SceneManagement;
 
 [System.Serializable]
 public class Surface
@@ -248,6 +249,7 @@ public class VehicleDynamics : MonoBehaviour
     InputAction NextCam;
     InputAction PrevCam;
     InputAction Ignition;
+    InputAction Back;
 
     void Awake(){
         FileHandler.CreateDirectory();
@@ -267,12 +269,16 @@ public class VehicleDynamics : MonoBehaviour
         NextCam = playerInput.actions.FindAction("NextCam");
         PrevCam = playerInput.actions.FindAction("PrevCam");
         Ignition = playerInput.actions.FindAction("Ignition");
+        Back = playerInput.actions.FindAction("Back");
     }
 
     void Start()
     {   
         physicsUpdate = true;
-        if(!editorMode) FromCarData(carToLoad);
+        if(!editorMode){
+            string load = (EditorScript.loadCarOnStart != null && EditorScript.loadCarOnStart != "") ? EditorScript.loadCarOnStart : carToLoad;
+            FromCarData(load);
+        }
         if(!editorMode) ChangeTrack("imola");
     }
 
@@ -587,7 +593,9 @@ public class VehicleDynamics : MonoBehaviour
 
             if(savedData != null)
             {
-                FileHandler.SaveCar(savedData, "temp_car");
+                CarData temp = savedData;
+                temp.loaderIgnore = true;
+                FileHandler.SaveCar(temp, "temp_car");
             }
         }
         physicsUpdate = true;
@@ -1352,6 +1360,12 @@ public class VehicleDynamics : MonoBehaviour
                 }
             }
         }
+
+        //Back to editor
+        if (Back.WasPressedThisFrame())
+        {
+            SceneManager.LoadScene("Editor");
+        }
     }
 
     void CarChange(int direction)
@@ -1359,19 +1373,23 @@ public class VehicleDynamics : MonoBehaviour
         //Find current car
         List<CarData> cars = FileHandler.LoadAllCars();
         int index = 0;
+        int ignoredIndex = -1;
         for(int i=0; i<cars.Count; i++)
         {
-            if(cars[i].carName == carName)
+            if(cars[i].carName == carName && !cars[i].loaderIgnore)
             {
                 index = i;
             }
+            if(cars[i].loaderIgnore) ignoredIndex = i;
         }
+        if(savedData.loaderIgnore == true) index = ignoredIndex;
         index = index + direction;
         index = (index < cars.Count) ? index : 0;
         index = (index >= 0) ? index : cars.Count - 1;
             
         //Load next car
-        FromCarData(cars[index].carName);
+        string name = (!cars[index].loaderIgnore) ? cars[index].carName : "temp_car";
+        FromCarData(name);
 
         if(gear!=0) gear = gearRatio.Length - 1;
         prevLap[1] = 0;
@@ -1937,7 +1955,7 @@ public class VehicleDynamics : MonoBehaviour
             infoText[1].text += "SETUP \n";
 
             infoText[0].text += "Vehicle \n";
-            infoText[1].text += carName + "\n";
+            infoText[1].text += (!savedData.loaderIgnore) ? carName + "\n" : "<i>" + carName + "</i>" + "\n";
 
             infoText[0].text += "Front ARB \n";
             string sign1 = (extra_ARB[0] > 0) ? "+" : "";

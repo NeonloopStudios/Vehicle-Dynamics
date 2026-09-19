@@ -1,8 +1,9 @@
 {
     "carName": "dacia_logan",
-    "wheelbase": "2.630",
-    "trackwidth": "1.466",
-    "height": "1.450",
+    "loaderIgnore": false,
+    "wheelbase": "2.63",
+    "trackwidth": "1.47",
+    "height": "1.45",
     "sprungMass": "1170.00",
     "COG": [
         "0.00",

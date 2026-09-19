@@ -1550,8 +1550,8 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   saveCar: 0
-  carToLoad: ferrari_gt3
-  loadCar: 1
+  carToLoad: 
+  loadCar: 0
   resetTimes: 0
   editorMode: 0
   circuits:
@@ -1562,7 +1562,6 @@ MonoBehaviour:
   - name: lider
     obj: {fileID: 0}
   carName: ferrari_gt3
-  officialContent: 0
   wheelbase: 2.66
   trackwidth: 1.72
   height: 1.19

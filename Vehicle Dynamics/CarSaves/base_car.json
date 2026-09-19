@@ -1,5 +1,6 @@
 {
     "carName": "base_car",
+    "loaderIgnore": false,
     "wheelbase": "2.5",
     "trackwidth": "1.6",
     "height": "1.480",

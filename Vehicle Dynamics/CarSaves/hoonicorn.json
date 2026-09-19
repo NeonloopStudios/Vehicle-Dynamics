@@ -1,5 +1,6 @@
 {
     "carName": "hoonicorn",
+    "loaderIgnore": false,
     "wheelbase": "2.74",
     "trackwidth": "1.85",
     "height": "1.25",
