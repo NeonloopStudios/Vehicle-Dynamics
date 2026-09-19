@@ -11,12 +11,13 @@ public static class FileHandler
         Directory.CreateDirectory(SaveFolder);
     }
 
-    public static void SaveCar(CarData car)
+    public static void SaveCar(CarData car, string name = null)
     {
         CreateDirectory();
 
         string json = JsonUtility.ToJson(car, true);
-        string path = Path.Combine(SaveFolder, car.carName + ".json");
+        string trueName = (name==null) ? car.carName : name;
+        string path = Path.Combine(SaveFolder, trueName + ".json");
 
         File.WriteAllText(path, json);
     }

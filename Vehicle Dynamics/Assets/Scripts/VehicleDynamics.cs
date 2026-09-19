@@ -9,7 +9,7 @@ using UnityEngine.UI;
 using TMPro;
 using UnityEngine.VFX;
 using System.Collections.Generic;
-using NUnit.Framework.Constraints;
+using UnityEditor;
 
 [System.Serializable]
 public class Surface
@@ -50,6 +50,7 @@ public class VehicleDynamics : MonoBehaviour
     public string carToLoad;
     public bool loadCar;
     public bool resetTimes;
+    public bool editorMode;
     public Circuit[] circuits;
 
     [Header("Chassis & Mass")]
@@ -138,6 +139,7 @@ public class VehicleDynamics : MonoBehaviour
     public AudioSource windSound;
     public AudioSource[] engineSound;
     public AudioSource gearSound;
+    public GameObject UI_canvas;
     public TMP_Text basicText;
     public Image[] tireImg = new Image[4];
     public TMP_Text speedText;
@@ -156,13 +158,14 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject infoPanelObj;
     public GameObject upPanelObj;
     public ParticleSystem[] tireFumes;
+    bool physicsUpdate;
 
     //PRIVATE
     Vector3 FA; //front axle
     Vector3 RA; //rear axle
     float weightFrac; //fraction of weight on front axle, static loaded
     float[] weightDis = new float[2]; //the static loaded weight per tire; first front axle then rear axle
-    float[] wheelRate = new float[2]; //in N/m
+    [HideInInspector] public float[] wheelRate = new float[2]; //in N/m
     float[] restPos = new float[2]; //the unloaded vertical position of the tire centers wrt (0,0,0)
     //Tires: 0 is front left, 1 is front right, 2 is rear left, 3 is rear right; even is left, odd is right
     float[] tirePos = new float[4]; //current tire vertical positions
@@ -173,7 +176,7 @@ public class VehicleDynamics : MonoBehaviour
     Vector3[] prevCtrPos = new Vector3[4]; //previous world position of the tire center
     Vector3[] ctrVel = new Vector3[4]; //world velocity of the tire center
     int[] ctrVel_sign = new int[4];
-    float[] ARB_k = new float[2]; //front and rear ARB stiffness in N/m
+    [HideInInspector] public float[] ARB_k = new float[2]; //front and rear ARB stiffness in N/m
     Vector3 localVel = Vector3.zero;
     Vector3 prevLocalVel = Vector3.zero;
     Vector3 linearAccel = Vector3.zero; //braking is negative in z, in local coordinates
@@ -219,6 +222,7 @@ public class VehicleDynamics : MonoBehaviour
     int circuit_change = 0;
     Vector3Int infoIndex; //x is tab; y is row; z is 0 when the panel is closed and 1 when open
     Vector2Int infoMax; //x is max number of tabs; y is max number of rows per tab (including tab)
+    CarData savedData;
 
     //PID Force
     [Header("PID Force")]
@@ -267,16 +271,15 @@ public class VehicleDynamics : MonoBehaviour
 
     void Start()
     {   
-        //FromCarData("formula_v10"); //for test build only
-        
-        FromCarData(carToLoad);
-        ChangeTrack("imola");
+        physicsUpdate = true;
+        if(!editorMode) FromCarData(carToLoad);
+        if(!editorMode) ChangeTrack("imola");
     }
 
     void Update()
     {
         Physics.gravity = new Vector3(0f, -g, 0f); 
-        InputControls();
+        if(!editorMode) InputControls();
 
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
@@ -285,12 +288,12 @@ public class VehicleDynamics : MonoBehaviour
         SoundEffects();
         VisualEffects();
 
-        if (saveCar)
+        if (saveCar && !editorMode)
         {
             ToCarData();
             saveCar = false;
         }
-        if(loadCar)
+        if(loadCar && !editorMode)
         {
             FromCarData(carToLoad);
             loadCar = false;
@@ -300,19 +303,36 @@ public class VehicleDynamics : MonoBehaviour
         if(autoshift) Autoshifter();
 
         //Camera position
-        CameraPositioner();
-
-        //UI
-        if(UI_timer < 0)
+        if (!editorMode)
         {
-            UI_manager();
-            UI_timer = 0.13f;
+            cam.SetActive(true);
+            CameraPositioner();
         }
         else
         {
-            UI_timer -= Time.deltaTime;
+            cam.SetActive(false);
         }
-        ContinuousUI();
+
+        //UI
+        if (!editorMode)
+        {
+            UI_canvas.SetActive(true);
+
+            if(UI_timer < 0)
+            {
+                UI_manager();
+                UI_timer = 0.13f;
+            }
+            else
+            {
+                UI_timer -= Time.deltaTime;
+            }
+            ContinuousUI();
+        }
+        else
+        {
+            UI_canvas.SetActive(false);
+        }
 
         //Lap Timer
         if(thisLap >= 0) thisLap += Time.deltaTime;
@@ -337,6 +357,18 @@ public class VehicleDynamics : MonoBehaviour
 
     void FixedUpdate()
     {   
+        if (physicsUpdate)
+        {
+            rb.isKinematic = false;
+        }
+        else
+        {
+            if(!rb.isKinematic) rb.linearVelocity = Vector3.zero;
+            if(!rb.isKinematic) rb.angularVelocity = Vector3.zero;
+            rb.isKinematic = true;
+            return;
+        }
+
         //Find velocity, acceleration, and other values
         Instruments();
         
@@ -358,10 +390,9 @@ public class VehicleDynamics : MonoBehaviour
             Vector3 res = SuspensionSolver(i, out tireCtr);
             tirePos[i] = res.x;
             tireVel[i] = res.y;
-            tireForce[i] = res.z;
+            tireForce[i] = Mathf.Clamp(res.z, -sprungMass * g, sprungMass * g);
 
             rb.AddForceAtPosition(-tireForce[i] * transform.up, tireCtr);
-            //Debug.Log(i + "   " + tirePos[i] + "   " + tireVel[i] + "   " + tireForce[i]);
 
             //Find the slip angle and slip ratio
             slipAngle[i] = Mathf.Lerp(slipAngle[i], SlipAngle(i, tireCtr, tireFwd[i]), 0.8f);
@@ -389,7 +420,7 @@ public class VehicleDynamics : MonoBehaviour
         rb.AddForceAtPosition(AeroLoads(aeroBalance_f, rideHeight.x, 0), transform.TransformPoint(FA));
         rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
 
-        //Testing, track change
+        //Track change
         if (circuit_change != 0)
         {
             int nr = circuit_nr + circuit_change;
@@ -397,6 +428,13 @@ public class VehicleDynamics : MonoBehaviour
             nr = (nr >= 0) ? nr : circuits.Length - 1;
             ChangeTrack(circuits[nr].name);
             circuit_change = 0;
+        }
+
+        //Freeze laterally in editor mode
+        if (editorMode)
+        {
+            transform.position = new Vector3(0, transform.position.y, 0);
+            transform.rotation = Quaternion.Euler(0, 0, 0);
         }
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + wheelTorque[2] + "   " + (contactForce[2].z * tireDiam * 0.5f));
@@ -425,8 +463,8 @@ public class VehicleDynamics : MonoBehaviour
         weightDis[1] = (1-weightFrac) * sprungMass * 0.5f;
 
         //Set collider
-        col.center = new Vector3(0, COG.y, 0);
-        col.size = new Vector3(trackwidth, 2 * (COG.y - clearance), 1.1f * wheelbase);
+        col.center = new Vector3(0, (height+clearance)/2, 0);
+        col.size = new Vector3(trackwidth, height - clearance, 1.2f * wheelbase);
 
         //Set wheel rates
         wheelRate[0] = weightDis[0] * Mathf.Pow(2 * Mathf.PI * fq[0], 2);
@@ -539,6 +577,20 @@ public class VehicleDynamics : MonoBehaviour
         {
             extra_tire_groove = 0;
         }
+
+        //Set position in editor
+        if (editorMode)
+        {
+            transform.position = new Vector3(0, 0.2f * COG.y, 0);
+            transform.rotation = Quaternion.Euler(0, 0, 0);
+            GameObject.Find("Editor Canvas").GetComponent<EditorScript>().ToEditor(savedData);
+
+            if(savedData != null)
+            {
+                FileHandler.SaveCar(savedData, "temp_car");
+            }
+        }
+        physicsUpdate = true;
     }
 
     void Instruments()
@@ -1013,7 +1065,7 @@ public class VehicleDynamics : MonoBehaviour
 
         //Spin and move shell wheels
         if(currentShell==null) return;
-        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2);
+        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2, clearance, shells[shellNr].localPos.y);
     }
 
     void InputControls()
@@ -1407,9 +1459,13 @@ public class VehicleDynamics : MonoBehaviour
 
         float cd_axle = percent * cd;
         float cl_axle = percent * (ratio_LD * cd) * (1 - aero_sensitivity[axle] * Mathf.Pow(rideHeight - opt_pos, 2));
+
+        //Airflow angle
+        float trig = Mathf.Cos(Vector3.Angle(transform.forward, transform.TransformDirection(localVel)) * Mathf.Deg2Rad);
+        if(trig < 0) trig = 0;
         
         Vector3 drag = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cd_axle * -transform.forward;
-        Vector3 lift = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cl_axle * transform.up;
+        Vector3 lift = 0.5f * airDensity * frontalArea * Mathf.Pow(localVel.magnitude, 2) * cl_axle * trig * transform.up;
 
         //Debug.Log(frontalArea);
         //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + drag.magnitude.ToString("F1") + " N   " + lift.magnitude.ToString("F1") + " N");
@@ -1418,7 +1474,7 @@ public class VehicleDynamics : MonoBehaviour
     }
 
     //Saving car
-    void ToCarData()
+    public void ToCarData()
     {   
         CarData data = new CarData();
         data.carName = carName;
@@ -1515,11 +1571,14 @@ public class VehicleDynamics : MonoBehaviour
     }
 
     //Loading car
-    void FromCarData(string load_car)
+    public void FromCarData(string load_car, CarData loadData = null)
     {
-        if(carToLoad == null || carToLoad == "") return;
+        if((load_car == null || load_car == "") && loadData == null) return;
 
-        CarData data = FileHandler.LoadCar(load_car);
+        physicsUpdate = false;
+
+        CarData data = (loadData==null) ? FileHandler.LoadCar(load_car) : loadData;
+        savedData = data;
         carName = data.carName;
 
         //Chassis & Mass
@@ -1750,10 +1809,10 @@ public class VehicleDynamics : MonoBehaviour
         //Scale shell
         var sh = currentShell.GetComponent<ShellHandler>();
         Vector3 cubeScale = shells[shellNr].cubeScale;
-        Vector3 scale = new Vector3(cubeScale.x * trackwidth, cubeScale.y * height, cubeScale.z * wheelbase);
+        Vector3 scale = new Vector3(cubeScale.x * trackwidth, cubeScale.y * (height - clearance), cubeScale.z * wheelbase);
 
         //Position shell
-        Vector3 pos = new Vector3(shells[shellNr].localPos.x * trackwidth, shells[shellNr].localPos.y * height, shells[shellNr].localPos.z * wheelbase);
+        Vector3 pos = new Vector3(shells[shellNr].localPos.x * trackwidth, shells[shellNr].localPos.y * height + clearance, shells[shellNr].localPos.z * wheelbase);
         Vector3 rot = shells[shellNr].localRot;
 
         sh.ScaleShell(scale, pos, rot);

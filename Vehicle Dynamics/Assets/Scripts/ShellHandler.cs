@@ -37,7 +37,7 @@ public class ShellHandler : MonoBehaviour
         transform.localEulerAngles = rot;
     }
 
-    public void MoveWheels(int i, float ang, float pos)
+    public void MoveWheels(int i, float ang, float pos, float clearance, float vert_offset)
     {
         if(wheels.Length <= i || wheels[i] == null) return;
         
@@ -52,17 +52,17 @@ public class ShellHandler : MonoBehaviour
 
         if (vert == "x" || vert == "-x")
         {
-            newPos = new Vector3(-pos / transform.localScale.z, tempPos.y / transform.localScale.y, tempPos.z / transform.localScale.z);
+            newPos = new Vector3((clearance-pos+vert_offset) / transform.localScale.z, tempPos.y / transform.localScale.y, tempPos.z / transform.localScale.z);
             if(vert == "-x") newPos.x *= -1;
         }
         else if (vert == "y" || vert == "-y")
         {
-            newPos = new Vector3(tempPos.x / transform.localScale.x, -pos / transform.localScale.y, tempPos.z / transform.localScale.z);
+            newPos = new Vector3(tempPos.x / transform.localScale.x, (clearance-pos+vert_offset) / transform.localScale.y, tempPos.z / transform.localScale.z);
             if(vert == "-y") newPos.y *= -1;
         }
         else if (vert == "z" || vert == "-z")
         {
-            newPos = new Vector3(tempPos.x / transform.localScale.x, tempPos.y / transform.localScale.y, -pos / transform.localScale.z);
+            newPos = new Vector3(tempPos.x / transform.localScale.x, tempPos.y / transform.localScale.y, (clearance-pos+vert_offset) / transform.localScale.z);
             if(vert == "-z") newPos.z *= -1;
         }
 

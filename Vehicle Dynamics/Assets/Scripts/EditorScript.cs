@@ -1,0 +1,362 @@
+using System.IO;
+using UnityEngine;
+using UnityEngine.PlayerLoop;
+using UnityEngine.UI;
+using TMPro;
+using System.Globalization;
+
+public class EditorScript : MonoBehaviour
+{
+    [Header("Variables")]
+
+    [Header("Refferences")]
+    public VehicleDynamics car;
+    public Transform camAnchor;
+    public Slider zoomSlide;
+    public Slider turnSlide;
+    public GameObject[] tabButtons;
+    public GameObject[] tabObjs;
+    public GameObject blockPanel;
+    public GameObject saveMenu;
+    public TMP_Text saveText;
+    public GameObject loadMenu;
+    public TMP_InputField selectLoad;
+
+    [Header("Chassis & Mass")]
+    public TMP_InputField carName;
+    public TMP_InputField wheelbase;
+    public TMP_InputField trackwidth;
+    public TMP_InputField height;
+    public TMP_InputField sprungMass;
+    public TMP_InputField COGx;
+    public TMP_InputField COGy;
+    public TMP_InputField COGz;
+    public TMP_InputField maxSteerAngle;
+    public TMP_InputField steerMaxNerf;
+    public TMP_InputField ackermann_percent;
+
+    [Header("Tire & Suspension")]
+    public TMP_InputField tireDiam;
+    public TMP_InputField tire_k;
+    public TMP_InputField tire_damp;
+    public TMP_InputField rolling_resistance;
+    public TMP_InputField track_tire;
+    public TMP_InputField base_tire_groove;
+    public TMP_InputField clearance;
+    public TMP_InputField wheelMass;
+    public TMP_InputField[] fq = new TMP_InputField[2];
+    public TMP_Text[] wheelRate = new TMP_Text[2];
+    public TMP_InputField rollGradient;
+    public TMP_Text[] ARB_k = new TMP_Text[2];
+    public TMP_InputField[] extra_ARB = new TMP_InputField[2];
+    public TMP_InputField antiDive;
+    public TMP_InputField antiLift;
+    public TMP_InputField ratioDamp_c;
+    public TMP_InputField ratioDamp_r;
+
+    [Header("Drive & Aero")]
+    // public bool is_EV;
+    // public string kw_power; //for EV
+    // public string rated_rpm; //the rated rpm of the electric motor; leave blank for ICE
+    // public string horsepower; //for ICE; in hp, convert to kW for VehicleDynamics.cs
+    // public string redline_rpm; //for ICE in rpm; leave blank for EV
+    // public string idle_rpm;
+    // public string engine_inertia; //in SI units
+    // public string engine_friction; //as a fraction of the torque at max shaftpower and redline rpm; only for ICE
+    // public string finalDrive; //for each turn of the wheels how many times does the gearbox shaft turn
+    // public string reverseRatio;
+    // public string[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the gearbox shaft how many times does the engine turn
+    // public driveType drive;
+    // public bool lockDifferential;
+    // public string brakeTarget_g; //maximum braking g-force
+    // public string brakeBias_f; //fraction
+    
+    //Private
+    CarData data;
+    CarData[] revertData = new CarData[3];
+    Vector3 defaultCamPos;
+    float defaultCamFOV;
+    Transform camObj;
+    float zoom = 1;
+    float turn = 0;
+    int tab;
+    
+    void Start()
+    {
+        //Vehicle
+        data = FileHandler.LoadCar("ferrari_gt3");
+        UpdateVehicle(data);
+        revertData[0] = data;
+        
+        //Cam and UI
+        camObj = camAnchor.GetChild(0);
+        defaultCamPos = camObj.localPosition;
+        defaultCamFOV = camObj.GetComponent<Camera>().fieldOfView;
+        zoomSlide.value = 1;
+        turnSlide.value = 0;
+        TabButton(0);
+        blockPanel.SetActive(false);
+        saveMenu.SetActive(false);
+        loadMenu.SetActive(false);
+    }
+
+    void Update()
+    {
+        ScaleCamera(data);
+        HandleUI();
+    }
+
+    void UpdateVehicle(CarData data)
+    {
+        car.FromCarData("", data);
+    }
+
+    void ScaleCamera(CarData data)
+    {
+        //Radius
+        float now_scale = Mathf.Sqrt(Mathf.Pow(float.Parse(data.wheelbase)/2, 2) + Mathf.Pow(float.Parse(data.trackwidth)/2, 2));
+        float scaling = now_scale / 1.5838f;
+
+        //Height
+        float height_scale = float.Parse(data.height) / 1.19f;
+
+        //Apply scaling
+        camObj.localPosition = Vector3.Lerp(camObj.localPosition, new Vector3(defaultCamPos.x * scaling, defaultCamPos.y * height_scale, defaultCamPos.z * scaling), 0.3f);
+
+        //Turn camera
+        camAnchor.localRotation = Quaternion.Lerp(camAnchor.localRotation, Quaternion.Euler(new Vector3(0, turn, 0)), 0.3f);
+
+        //Zoom camera
+        camObj.GetComponent<Camera>().fieldOfView = Mathf.Lerp(camObj.GetComponent<Camera>().fieldOfView, defaultCamFOV / zoom, 0.3f);
+    }
+
+    void HandleUI()
+    {
+        zoom = zoomSlide.value;
+        turn = turnSlide.value * -450;
+
+        Color blue = Color.blue;
+        ColorUtility.TryParseHtmlString("#006CC8", out blue);
+        blue.a = 0.55f;
+        Color gray = Color.blue;
+        ColorUtility.TryParseHtmlString("#282828", out gray);
+        gray.a = 0.45f;
+        for(int i=0; i<tabButtons.Length; i++)
+        {
+            if(i == tab)
+            {
+                tabButtons[i].GetComponent<Image>().color = blue;
+            }
+            else
+            {
+                tabButtons[i].GetComponent<Image>().color = gray;
+            }
+        }
+    }
+
+    public void TabButton(int index)
+    {
+        tab = index;
+        for(int i=0; i<tabObjs.Length; i++)
+        {
+            if(i == tab)
+            {
+                tabObjs[i].SetActive(true);
+            }
+            else
+            {
+                tabObjs[i].SetActive(false);
+            }
+        }
+    }
+
+    //Set editor values from given car data
+    public void ToEditor(CarData newData)
+    {      
+        if(newData == null) return;
+        carName.text = data.carName;
+        
+        //Chassis & Mass
+        wheelbase.text = newData.wheelbase;
+        trackwidth.text = newData.trackwidth;
+        height.text = newData.height;
+        sprungMass.text = newData.sprungMass;
+        COGx.text = newData.COG[0];
+        COGy.text = newData.COG[1];
+        COGz.text = newData.COG[2];
+        maxSteerAngle.text = newData.maxSteerAngle;
+        steerMaxNerf.text = newData.steerMaxNerf;
+        ackermann_percent.text = Round(newData.ackermann_percent, 1, modifier: 100);
+
+        //Tire & Suspension
+        tireDiam.text = newData.tireDiam;
+        tire_k.text = Round(newData.tire_k, 2, modifier: 0.001f);
+        tire_damp.text = newData.tire_damp;
+        rolling_resistance.text = newData.rolling_resistance;
+        track_tire.text = newData.track_tire;
+        base_tire_groove.text = newData.base_tire_groove;
+        clearance.text = newData.clearance;
+        wheelMass.text = newData.wheelMass;
+        rollGradient.text = newData.rollGradient;
+        for(int i=0; i<2; i++)
+        {
+            fq[i].text = newData.fq[i];
+            string add1 = "";
+            if(newData.extra_ARB[i] != null && newData.extra_ARB[i] != "") add1 = (float.Parse(newData.extra_ARB[i]) > 0) ? "+" : "";
+            extra_ARB[i].text = add1 + Round(newData.extra_ARB[i], 1, modifier: 100);
+
+            string add2 = (i<1) ? "F:   " : "R:   ";
+            wheelRate[i].text = add2 + (car.wheelRate[i] / 1000).ToString("F2");
+            ARB_k[i].text = add2 + (car.ARB_k[i] / ((1 + car.extra_ARB[i]) * 1000)).ToString("F2");
+        }
+        antiDive.text = Round(newData.antiDive, 1, modifier: 100);
+        antiLift.text = Round(newData.antiLift, 1, modifier: 100);
+        ratioDamp_c.text = newData.ratioDamp_c;
+        ratioDamp_r.text = newData.ratioDamp_r;
+    }
+
+    //Collect car data from editor
+    CarData FromEditor()
+    {
+        CarData newData = new CarData();
+        int dig = 2;
+        newData.carName = carName.text;
+        newData.steerSpeed = data.steerSpeed;
+        newData.steerSpeedNerf = data.steerSpeedNerf;
+
+        //Chassis & Mass
+        newData.wheelbase = Round(wheelbase.text, dig, 0.1f, 10f);
+        newData.trackwidth = Round(trackwidth.text, dig, 0.1f, 10f + float.Parse(revertData[0].clearance));
+        newData.height = Round(height.text, dig, 0.1f, 10f);
+        newData.sprungMass = Round(sprungMass.text, 2);
+        newData.COG[0] = Round(COGx.text, dig, -float.Parse(newData.trackwidth)/2, float.Parse(newData.trackwidth)/2);
+        newData.COG[1] = Round(COGy.text, dig, 0f, float.Parse(newData.height));
+        newData.COG[2] = Round(COGz.text, dig, -float.Parse(newData.wheelbase)/2, float.Parse(newData.wheelbase)/2);
+        newData.maxSteerAngle = Round(maxSteerAngle.text, dig);
+        newData.steerMaxNerf = Round(steerMaxNerf.text, dig);
+        newData.ackermann_percent = Round(ackermann_percent.text, 1, -2f, 2f, 0.01f);
+
+        //Tire & Suspension
+        newData.tireDiam = Round(tireDiam.text, dig, 0.1f, 2f);
+        newData.tire_k = Round(tire_k.text, dig, 50000f, 500000f, 1000f);
+        newData.tire_damp = Round(tire_damp.text, dig, 25f, 200f);
+        newData.rolling_resistance = Round(rolling_resistance.text, 3, 0f, 0.1f);
+        newData.track_tire = Round(track_tire.text, dig, 0, 1);
+        newData.base_tire_groove = Round(base_tire_groove.text, dig, 0, 0.5f);
+        newData.clearance = Round(clearance.text, dig, 0.07f, 3f);
+        if(newData!=null && newData.clearance!="" && revertData[0]!=null && revertData[0].clearance != "")
+        {
+            float add = float.Parse(newData.clearance) - float.Parse(revertData[0].clearance);
+            newData.height = (float.Parse(newData.height) + add).ToString("F2");
+        }
+        newData.wheelMass = Round(wheelMass.text, dig, float.Parse(newData.sprungMass) / 70, 0.25f * float.Parse(newData.sprungMass));
+        newData.rollGradient = Round(rollGradient.text, dig);
+        for(int i=0; i<2; i++)
+        {
+            newData.fq[i] = Round(fq[i].text, dig, 0.5f, 3.5f);
+            newData.extra_ARB[i] = Round(extra_ARB[i].text, dig, -1f, 2f, 0.01f);
+        }
+        newData.antiDive = Round(antiDive.text, dig, 0, 1, 0.01f);
+        newData.antiLift = Round(antiLift.text, dig, 0, 1, 0.01f);
+        newData.ratioDamp_c = Round(ratioDamp_c.text, dig, 0, 1);
+        newData.ratioDamp_r = Round(ratioDamp_r.text, dig, 0, 1);
+
+        //Drive & Aero
+        newData.is_EV = data.is_EV;
+        newData.kw_power = data.kw_power;
+        newData.rated_rpm = data.rated_rpm;
+        newData.horsepower = data.horsepower;
+        newData.redline_rpm = data.redline_rpm;
+        newData.idle_rpm = data.idle_rpm;
+        newData.engine_inertia = data.engine_inertia;
+        newData.engine_friction = data.engine_friction;
+        newData.finalDrive = data.finalDrive;
+        newData.reverseRatio = data.reverseRatio;
+        newData.gearRatio = data.gearRatio;
+        newData.drive = data.drive;
+        newData.lockDifferential = data.lockDifferential;
+        newData.brakeTarget_g = data.brakeTarget_g;
+        newData.brakeBias_f = data.brakeBias_f;
+        newData.cd = data.cd;
+        newData.ratio_LD = data.ratio_LD;
+        newData.frontalAreaOverride = data.frontalAreaOverride;
+        newData.aeroBalance_f = data.aeroBalance_f;
+        newData.aero_sensitivity = data.aero_sensitivity;
+
+        //Effects
+        newData.engineGain = data.engineGain;
+        newData.gearGain = data.gearGain;
+        newData.shellName = data.shellName;
+        
+        return newData;
+    }
+
+    string Round(string input, int dig, float lowerBound = float.NaN, float upperBound = float.NaN, float modifier = 1)
+    {
+        // Convert commas to dots to support both decimal formats smoothly
+        if (!string.IsNullOrEmpty(input))
+        {
+            input = input.Replace(',', '.');
+        }
+
+        // Safely parse input; default to 0f if empty or invalid
+        if (!float.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedValue))
+        {
+            parsedValue = 0f;
+        }
+
+        float a = parsedValue * modifier;
+
+        if (!float.IsNaN(lowerBound) && !float.IsNaN(upperBound))
+        {
+            a = Mathf.Clamp(a, lowerBound, upperBound);
+        }
+
+        return a.ToString("F" + dig, CultureInfo.InvariantCulture);
+    }
+
+    public void EditorChange()
+    {
+        revertData[2] = revertData[1];
+        revertData[1] = revertData[0];
+        revertData[0] = data;
+        data = FromEditor();
+        if(data != null) UpdateVehicle(data);
+    }
+
+    public void ClickSave()
+    {
+        saveText.text = "You are about to save this vehicle in a file with name ''<b>" + data.carName + ".json</b>''. \n";
+        saveText.text += "Any existing save with the same name will be overwritten.";
+        
+        blockPanel.SetActive(true);
+        saveMenu.SetActive(true);
+    }
+
+    public void ConfirmSave()
+    {
+        FileHandler.SaveCar(data);
+        
+        blockPanel.SetActive(false);
+        saveMenu.SetActive(false);
+    }
+
+    public void ClickLoad()
+    {
+        blockPanel.SetActive(true);
+        loadMenu.SetActive(true);
+    }
+
+    public void ConfirmLoad()
+    {
+        blockPanel.SetActive(false);
+        loadMenu.SetActive(false);
+    }
+
+    public void Cancel()
+    {
+        blockPanel.SetActive(false);
+        saveMenu.SetActive(false);
+        loadMenu.SetActive(false);
+    }
+}

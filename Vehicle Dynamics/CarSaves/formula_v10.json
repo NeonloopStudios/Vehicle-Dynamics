@@ -20,7 +20,7 @@
     "rolling_resistance": "0.01",
     "track_tire": "0.80",
     "base_tire_groove": "0.10",
-    "clearance": "0.08",
+    "clearance": "0.05",
     "ackermann_percent": "-0.45",
     "wheelMass": "20.00",
     "fq": [
@@ -71,7 +71,7 @@
     "engineGain": [
         {
             "x": 0.12,
-            "y": 0.25,
+            "y": 0.3,
             "z": 1.9,
             "w": 2.5
         },
@@ -94,8 +94,8 @@
             "w": 1.2
         },
         {
-            "x": 0.05,
-            "y": 0.08,
+            "x": 0.04,
+            "y": 0.05,
             "z": 1.2,
             "w": 0.5
         }

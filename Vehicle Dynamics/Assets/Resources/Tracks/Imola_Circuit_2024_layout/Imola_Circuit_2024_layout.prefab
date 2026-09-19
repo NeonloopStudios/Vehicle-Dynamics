@@ -889,7 +889,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9000557447872331621}
   - component: {fileID: 4837199383643577948}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FinishLine
   m_TagString: Finish
   m_Icon: {fileID: 0}
@@ -3244,7 +3244,7 @@ Transform:
   m_GameObject: {fileID: 2820822143222183899}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.9063079, z: 0, w: 0.42261827}
-  m_LocalPosition: {x: 193.29, y: -13.22, z: 406.27}
+  m_LocalPosition: {x: 229.66, y: -13.5, z: 406.99}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

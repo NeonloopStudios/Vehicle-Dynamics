@@ -19,7 +19,7 @@ public class CarData
     public string trackwidth; //in m
     public string height; //in m
     public string sprungMass; //in kg
-    public string[] COG; //x is 0; y is 1; z is 2
+    public string[] COG = new string[3]; //x is 0; y is 1; z is 2
     public string maxSteerAngle; //deg
     public string steerSpeed; //deg per second, for keyboard input
     public string steerSpeedNerf; //removed deg per second as car speed increases, up to a limit
@@ -38,9 +38,9 @@ public class CarData
     public string clearance; //at static loaded conditions, in m
     public string ackermann_percent;
     public string wheelMass; //tire and upright assembly
-    public string[] fq; //first front axle then rear axle; target ride frequencies
+    public string[] fq = new string[2]; //first front axle then rear axle; target ride frequencies
     public string rollGradient; //degrees of body roll per lateral G
-    public string[] extra_ARB;
+    public string[] extra_ARB = new string[2];
     public string antiDive;
     public string antiLift;
     public string ratioDamp_c; //compression
@@ -54,7 +54,7 @@ public class CarData
     public string redline_rpm; //for ICE in rpm; leave blank for EV
     public string idle_rpm;
     public string engine_inertia; //in SI units
-    public string engine_friction; //as a fraction of the torque at max shaftpower and redline rpm
+    public string engine_friction; //as a fraction of the torque at max shaftpower and redline rpm; only for ICE
     public string finalDrive; //for each turn of the wheels how many times does the gearbox shaft turn
     public string reverseRatio;
     public string[] gearRatio; //value with index zero doesn't matter as it correlates with neutral; for each turn of the gearbox shaft how many times does the engine turn
@@ -68,7 +68,7 @@ public class CarData
     public string ratio_LD; //negative for downforce
     public string frontalAreaOverride; //override the normal calculations, in m^2
     public string aeroBalance_f; //front, fraction
-    public string[] aero_sensitivity;
+    public string[] aero_sensitivity = new string[2];
 
     //Effects
     public Vector4[] engineGain;

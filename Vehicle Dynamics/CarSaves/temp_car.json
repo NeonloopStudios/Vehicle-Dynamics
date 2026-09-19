@@ -1,0 +1,104 @@
+{
+    "carName": "ferrari_gt3",
+    "wheelbase": "2.66",
+    "trackwidth": "1.72",
+    "height": "1.19",
+    "sprungMass": "1350.00",
+    "COG": [
+        "0.00",
+        "0.38",
+        "-0.24"
+    ],
+    "maxSteerAngle": "33.00",
+    "steerSpeed": "33.00",
+    "steerSpeedNerf": "1.00",
+    "steerMaxNerf": "3.00",
+    "shellName": "ferrari_gt3",
+    "tireDiam": "0.68",
+    "tire_k": "220000.00",
+    "tire_damp": "50.00",
+    "rolling_resistance": "0.01",
+    "track_tire": "0.60",
+    "base_tire_groove": "0.00",
+    "clearance": "0.07",
+    "ackermann_percent": "0.30",
+    "wheelMass": "30.00",
+    "fq": [
+        "2.40",
+        "2.65"
+    ],
+    "rollGradient": "0.35",
+    "extra_ARB": [
+        "0.75",
+        "-0.75"
+    ],
+    "antiDive": "0.25",
+    "antiLift": "0.15",
+    "ratioDamp_c": "0.35",
+    "ratioDamp_r": "0.45",
+    "is_EV": false,
+    "kw_power": "0",
+    "rated_rpm": "0",
+    "horsepower": "600.00",
+    "redline_rpm": "8500.00",
+    "idle_rpm": "1250.00",
+    "engine_inertia": "0.04",
+    "engine_friction": "0.05",
+    "finalDrive": "4.19",
+    "reverseRatio": "-3.15",
+    "gearRatio": [
+        "0.00",
+        "3.75",
+        "2.35",
+        "1.80",
+        "1.45",
+        "1.23",
+        "1.10",
+        "0.97",
+        "0.85"
+    ],
+    "drive": 1,
+    "lockDifferential": false,
+    "brakeTarget_g": "2.20",
+    "brakeBias_f": "0.65",
+    "cd": "0.75",
+    "ratio_LD": "-4.00",
+    "frontalAreaOverride": "0.00",
+    "aeroBalance_f": "0.30",
+    "aero_sensitivity": [
+        "120.00",
+        "75.00"
+    ],
+    "engineGain": [
+        {
+            "x": 0.15000000596046449,
+            "y": 0.10000000149011612,
+            "z": 1.0,
+            "w": 2.5
+        },
+        {
+            "x": 0.012000000104308129,
+            "y": 0.028999999165534974,
+            "z": 1.0,
+            "w": 1.0
+        },
+        {
+            "x": 0.012000000104308129,
+            "y": 0.11999999731779099,
+            "z": 1.0,
+            "w": 1.899999976158142
+        },
+        {
+            "x": 0.012000000104308129,
+            "y": 0.3499999940395355,
+            "z": 0.5,
+            "w": 0.8999999761581421
+        }
+    ],
+    "gearGain": {
+        "x": 0.05000000074505806,
+        "y": 0.12999999523162843,
+        "z": 0.699999988079071,
+        "w": 1.100000023841858
+    }
+}

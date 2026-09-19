@@ -42,7 +42,7 @@
     "horsepower": "0",
     "redline_rpm": "0",
     "idle_rpm": "0",
-    "engine_inertia": "0.05",
+    "engine_inertia": "0.005",
     "engine_friction": "0",
     "finalDrive": "1.00",
     "reverseRatio": "-1.00",
