@@ -58,7 +58,7 @@ public class EditorScript : MonoBehaviour
     public TMP_InputField ratioDamp_c;
     public TMP_InputField ratioDamp_r;
 
-    [Header("Drive & Aero")]
+    [Header("Troque")]
     public GameObject ICE;
     public TMP_Dropdown engineType;
     public TMP_InputField peakPower;
@@ -77,11 +77,19 @@ public class EditorScript : MonoBehaviour
     public TMP_Dropdown lockDifferential;
     public TMP_InputField brakeTarget;
     public TMP_InputField[] brakeBias = new TMP_InputField[2];
+
+    [Header("Aero & SFX")]
     public TMP_InputField Cd;
     public TMP_InputField ratio_LD;
     public TMP_InputField frontalAreaOverride;
     public TMP_InputField[] aeroBalance = new TMP_InputField[2];
     public TMP_InputField[] aero_sensitivity = new TMP_InputField[2];
+    public TMP_Dropdown renderShell;
+    public TMP_Dropdown engSoundLayer;
+    public TMP_InputField[] engVol = new TMP_InputField[2];
+    public TMP_InputField[] engPitch = new TMP_InputField[2];
+    public TMP_InputField[] gearVol = new TMP_InputField[2];
+    public TMP_InputField[] gearPitch = new TMP_InputField[2];
     
     //Private
     CarData data;
@@ -94,15 +102,11 @@ public class EditorScript : MonoBehaviour
     float turn = 0;
     int tab;
     int gearNow;
+    bool ignoreEng;
+    bool doubleLoad;
     
     void Start()
     {
-        //Vehicle
-        string name = (loadCarOnStart != null && loadCarOnStart != "") ? loadCarOnStart : "base_car";
-        data = FileHandler.LoadCar(name);
-        UpdateVehicle(data);
-        revertData[0] = data;
-        
         //Cam and UI
         camObj = camAnchor.GetChild(0);
         defaultCamPos = camObj.localPosition;
@@ -113,6 +117,22 @@ public class EditorScript : MonoBehaviour
         blockPanel.SetActive(false);
         saveMenu.SetActive(false);
         loadMenu.SetActive(false);
+
+        //Shell
+        renderShell.ClearOptions();
+        List<string> shellNames = new List<string>();
+        shellNames.Add("no shell");
+        for(int i=0; i<car.shells.Length; i++)
+        {
+            shellNames.Add(car.shells[i].shellName);
+        }
+        renderShell.AddOptions(shellNames);
+
+        //Vehicle
+        string name = (loadCarOnStart != null && loadCarOnStart != "") ? loadCarOnStart : "base_car";
+        data = FileHandler.LoadCar(name);
+        revertData[0] = data;
+        UpdateVehicle(data);
     }
 
     void Update()
@@ -134,6 +154,7 @@ public class EditorScript : MonoBehaviour
 
         //Height
         float height_scale = float.Parse(data.height) / 1.19f;
+        height_scale = 1;
 
         //Apply scaling
         camObj.localPosition = Vector3.Lerp(camObj.localPosition, new Vector3(defaultCamPos.x * scaling, defaultCamPos.y * height_scale, defaultCamPos.z * scaling), 0.3f);
@@ -189,7 +210,7 @@ public class EditorScript : MonoBehaviour
     public void ToEditor(CarData newData)
     {      
         if(newData == null) return;
-        carName.text = data.carName;
+        carName.text = newData.carName;
         
         //Chassis & Mass
         wheelbase.text = newData.wheelbase;
@@ -217,7 +238,9 @@ public class EditorScript : MonoBehaviour
         {
             fq[i].text = newData.fq[i];
             string add1 = "";
-            if(newData.extra_ARB[i] != null && newData.extra_ARB[i] != "") add1 = (float.Parse(newData.extra_ARB[i]) > 0) ? "+" : "";
+            float ext_arb;
+            float.TryParse(newData.extra_ARB[i], out ext_arb);
+            if(newData.extra_ARB[i] != null && newData.extra_ARB[i] != "") add1 = (ext_arb > 0) ? "+" : "";
             extra_ARB[i].text = add1 + Round(newData.extra_ARB[i], 1, modifier: 100);
 
             string add2 = (i<1) ? "F:   " : "R:   ";
@@ -229,7 +252,7 @@ public class EditorScript : MonoBehaviour
         ratioDamp_c.text = newData.ratioDamp_c;
         ratioDamp_r.text = newData.ratioDamp_r;
 
-        //Drive & Aero
+        //Torque
         engineType.value = (newData.is_EV) ? 1 : 0;
         if (newData.is_EV)
         {
@@ -242,13 +265,16 @@ public class EditorScript : MonoBehaviour
         powerText.text = (newData.is_EV) ? "kW" : "hp";
         peakPower.text = (newData.is_EV) ? newData.kw_power : newData.horsepower;
         string eq = "";
+        float pow;
         if(newData.is_EV && newData.kw_power!=null && newData.kw_power != "")
         {
-            eq = (float.Parse(newData.kw_power) / car.ToKw).ToString("F1") + " hp";
+            float.TryParse(newData.kw_power, out pow);
+            eq = (pow / car.ToKw).ToString("F1") + " hp";
         }
         else if(!newData.is_EV && newData.horsepower!=null && newData.horsepower != "")
         {
-            eq = (float.Parse(newData.horsepower) * car.ToKw).ToString("F1") + " kW";
+            float.TryParse(newData.horsepower, out pow);
+            eq = (pow * car.ToKw).ToString("F1") + " kW";
         }
         powerEq.text = "Equivalent to " + eq;
         highRpmText.text = (newData.is_EV) ? "Rated Speed" : "Redline";
@@ -260,13 +286,16 @@ public class EditorScript : MonoBehaviour
         reverseRatio.text = newData.reverseRatio;
         gears.ClearOptions();
         List<string> gearOptions = new List<string>();
-        for(int i=0; i<newData.gearRatio.Length-1; i++)
+        if (!newData.is_EV)
         {
-            gearOptions.Add(i+1 + "  |  " + newData.gearRatio[i+1]);
+            for(int i=0; i<newData.gearRatio.Length-1; i++)
+            {
+                gearOptions.Add(i+1 + "  |  " + newData.gearRatio[i+1]);
+            }
+            gears.AddOptions(gearOptions);
+            gears.value = gearNow;
+            UpdateGear();
         }
-        gears.AddOptions(gearOptions);
-        gears.value = gearNow;
-        UpdateGear();
         if(newData.drive == driveType.FWD) drive.value = 0;
         if(newData.drive == driveType.RWD) drive.value = 1;
         if(newData.drive == driveType.EWD) drive.value = 2;
@@ -275,14 +304,46 @@ public class EditorScript : MonoBehaviour
         if(newData.lockDifferential) lockDifferential.value = 1;
         brakeTarget.text = newData.brakeTarget_g;
         brakeBias[0].text = Round(newData.brakeBias_f, 1, modifier: 100);
-        if(newData.brakeBias_f!=null && newData.brakeBias_f!="") brakeBias[1].text = Round((1 - float.Parse(newData.brakeBias_f)).ToString("F2"), 1, modifier: 100);
+        float bb;
+        float.TryParse(newData.brakeBias_f, out bb);
+        if(newData.brakeBias_f!=null && newData.brakeBias_f!="") brakeBias[1].text = Round((1 - bb).ToString("F2"), 1, modifier: 100);
+        
+        //Aero & SFX
         Cd.text = newData.cd;
         ratio_LD.text = newData.ratio_LD;
         frontalAreaOverride.text = newData.frontalAreaOverride;
         aeroBalance[0].text = Round(newData.aeroBalance_f, 1, modifier: 100);
-        if(newData.aeroBalance_f!=null && newData.aeroBalance_f!="") aeroBalance[1].text = Round((1 - float.Parse(newData.aeroBalance_f)).ToString("F2"), 1, modifier: 100);
+        float ab;
+        float.TryParse(newData.aeroBalance_f, out ab);
+        if(newData.aeroBalance_f!=null && newData.aeroBalance_f!="") aeroBalance[1].text = Round((1 - ab).ToString("F2"), 1, modifier: 100);
         aero_sensitivity[0].text = newData.aero_sensitivity[0];
         aero_sensitivity[1].text = newData.aero_sensitivity[1];
+        int indx = -1;
+        int j = 0;
+        while(j<car.shells.Length && indx<0)
+        {
+            if (car.shells[j].shellName == newData.shellName)
+            {
+                indx = j+1;
+            }
+            j++;
+        }
+        renderShell.value = (indx >= 0) ? indx : 0;
+        UpdateEngSound();
+        gearVol[0].text = newData.gearGain.x.ToString("F3");
+        gearVol[1].text = newData.gearGain.y.ToString("F3");
+        gearPitch[0].text = newData.gearGain.z.ToString("F3");
+        gearPitch[1].text = newData.gearGain.w.ToString("F3");
+
+        if (doubleLoad)
+        {
+            doubleLoad = false;
+            data = FileHandler.LoadCar(selectLoad.captionText.text);
+            revertData[0] = data;
+            UpdateVehicle(data);
+            ignoreEng = true;
+            EditorChange();
+        }
     }
 
     //Collect car data from editor
@@ -296,12 +357,18 @@ public class EditorScript : MonoBehaviour
 
         //Chassis & Mass
         newData.wheelbase = Round(wheelbase.text, dig, 0.1f, 10f);
-        newData.trackwidth = Round(trackwidth.text, dig, 0.1f, 10f + float.Parse(revertData[0].clearance));
+        float past_clear;
+        float.TryParse(revertData[0].clearance, out past_clear);
+        newData.trackwidth = Round(trackwidth.text, dig, 0.1f, 10f + past_clear);
         newData.height = Round(height.text, dig, 0.1f, 10f);
         newData.sprungMass = Round(sprungMass.text, 2);
-        newData.COG[0] = Round(COGx.text, dig, -float.Parse(newData.trackwidth)/2, float.Parse(newData.trackwidth)/2);
-        newData.COG[1] = Round(COGy.text, dig, 0f, float.Parse(newData.height));
-        newData.COG[2] = Round(COGz.text, dig, -float.Parse(newData.wheelbase)/2, float.Parse(newData.wheelbase)/2);
+        float tw, h, wb;
+        float.TryParse(newData.trackwidth, out tw);
+        float.TryParse(newData.height, out h);
+        float.TryParse(newData.wheelbase, out wb);
+        newData.COG[0] = Round(COGx.text, dig, -tw/2, tw/2);
+        newData.COG[1] = Round(COGy.text, dig, 0f, h);
+        newData.COG[2] = Round(COGz.text, dig, -wb/2, wb/2);
         newData.maxSteerAngle = Round(maxSteerAngle.text, dig);
         newData.steerMaxNerf = Round(steerMaxNerf.text, dig);
         newData.ackermann_percent = Round(ackermann_percent.text, 1, -2f, 2f, 0.01f);
@@ -316,10 +383,14 @@ public class EditorScript : MonoBehaviour
         newData.clearance = Round(clearance.text, dig, 0.07f, 3f);
         if(newData!=null && newData.clearance!="" && revertData[0]!=null && revertData[0].clearance != "")
         {
-            float add = float.Parse(newData.clearance) - float.Parse(revertData[0].clearance);
-            newData.height = (float.Parse(newData.height) + add).ToString("F2");
+            float clear;
+            float.TryParse(newData.clearance, out clear);
+            float add = clear - past_clear;
+            newData.height = (h + add).ToString("F2");
         }
-        newData.wheelMass = Round(wheelMass.text, dig, float.Parse(newData.sprungMass) / 70, 0.25f * float.Parse(newData.sprungMass));
+        float mass;
+        float.TryParse(newData.sprungMass, out mass);
+        newData.wheelMass = Round(wheelMass.text, dig, mass / 70, 0.25f * mass);
         newData.rollGradient = Round(rollGradient.text, dig);
         for(int i=0; i<2; i++)
         {
@@ -331,7 +402,7 @@ public class EditorScript : MonoBehaviour
         newData.ratioDamp_c = Round(ratioDamp_c.text, dig, 0, 1);
         newData.ratioDamp_r = Round(ratioDamp_r.text, dig, 0, 1);
 
-        //Drive & Aero
+        //Torque
         newData.is_EV = engineType.value == 1;
         newData.kw_power = (newData.is_EV) ? Round(peakPower.text, dig, 1, 100000) : "0";
         newData.rated_rpm = (newData.is_EV) ? Round(highRpm.text, dig, 1, 100000) : "0";
@@ -342,9 +413,12 @@ public class EditorScript : MonoBehaviour
         newData.engine_inertia = Round(engInert.text, 3, 0, 100);
         newData.finalDrive = Round(finalDrive.text, dig, 0.1f, 100);
         newData.reverseRatio = Round(reverseRatio.text, dig, -100, 0.1f);
-        gearNow = gears.value;
-        newData.gearRatio = data.gearRatio;
-        newData.gearRatio[gearNow+1] = Round(gearRatio.text, dig, 0.01f, 100f);
+        if (!newData.is_EV)
+        {
+            gearNow = gears.value;
+            newData.gearRatio = data.gearRatio;
+            newData.gearRatio[gearNow+1] = Round(gearRatio.text, dig, 0.01f, 100f);
+        }
         if(drive.value == 0) newData.drive = driveType.FWD;
         if(drive.value == 1) newData.drive = driveType.RWD;
         if(drive.value == 2) newData.drive = driveType.EWD;
@@ -353,18 +427,29 @@ public class EditorScript : MonoBehaviour
         if(lockDifferential.value == 1) newData.lockDifferential = true;
         newData.brakeTarget_g = Round(brakeTarget.text, dig, 0.1f, 5f);
         newData.brakeBias_f = Round(brakeBias[0].text, dig, 0, 1, 0.01f);
+        
+        //Aero & SFX
         newData.cd = Round(Cd.text, dig, 0, 5);
         newData.ratio_LD = Round(ratio_LD.text, 3, -15, 15);
         newData.frontalAreaOverride = Round(frontalAreaOverride.text, dig, 0, 100000);
         newData.aeroBalance_f = Round(aeroBalance[0].text, dig, 0, 1, 0.01f);
         newData.aero_sensitivity[0] = Round(aero_sensitivity[0].text, dig, 0.1f, 1000);
         newData.aero_sensitivity[1] = Round(aero_sensitivity[1].text, dig, 0.1f, 1000);
-
-        //Effects
+        newData.shellName = (renderShell.value > 0) ? car.shells[renderShell.value-1].shellName : "";
         newData.engineGain = data.engineGain;
-        newData.gearGain = data.gearGain;
-        newData.shellName = data.shellName;
+        int layer = Mathf.Clamp(engSoundLayer.value, 0, 3);
+        float.TryParse(engVol[0].text, out float volX);
+        float.TryParse(engVol[1].text, out float volY);
+        float.TryParse(engPitch[0].text, out float pitchZ);
+        float.TryParse(engPitch[1].text, out float pitchW);
+        if(!ignoreEng) newData.engineGain[layer] = new Vector4(volX, volY, pitchZ, pitchW);
+        float.TryParse(gearVol[0].text, out float gearVolX);
+        float.TryParse(gearVol[1].text, out float gearVolY);
+        float.TryParse(gearPitch[0].text, out float gearPitchZ);
+        float.TryParse(gearPitch[1].text, out float gearPitchW);
+        newData.gearGain = new Vector4(gearVolX, gearVolY, gearPitchZ, gearPitchW);
         
+        ignoreEng = false;
         return newData;
     }
 
@@ -399,6 +484,7 @@ public class EditorScript : MonoBehaviour
         revertData[0] = data;
         data = FromEditor();
         if(data != null) UpdateVehicle(data);
+        Debug.Log(data.carName);
     }
 
     public void ClickSave()
@@ -436,9 +522,12 @@ public class EditorScript : MonoBehaviour
 
     public void ConfirmLoad()
     {
+        doubleLoad = true;
         data = FileHandler.LoadCar(selectLoad.captionText.text);
-        UpdateVehicle(data);
         revertData[0] = data;
+        UpdateVehicle(data);
+        ignoreEng = true;
+        EditorChange();
         
         blockPanel.SetActive(false);
         loadMenu.SetActive(false);
@@ -459,6 +548,7 @@ public class EditorScript : MonoBehaviour
 
     public void UpdateGear()
     {
+        if(gearNow+1>=data.gearRatio.Length) return;
         gearNow = gears.value;
         gearRatio.text = data.gearRatio[gearNow+1];
     }
@@ -485,5 +575,38 @@ public class EditorScript : MonoBehaviour
             data.gearRatio[i] = tempGear[i];
         }
         EditorChange();
+    }
+
+    public void UpdateEngSound()
+    {
+        int index = engSoundLayer.value;
+        string vol0 = "--";
+        string vol1 = "--";
+        string pitch0 = "--";
+        string pitch1 = "--";
+
+        if(index <= 3 && index < data.engineGain.Length)
+        {
+            vol0 = data.engineGain[index].x.ToString("F3");
+            vol1 = data.engineGain[index].y.ToString("F3");
+            pitch0 = data.engineGain[index].z.ToString("F3");
+            pitch1 = data.engineGain[index].w.ToString("F3");
+            engVol[0].readOnly = false;
+            engVol[1].readOnly = false;
+            engPitch[0].readOnly = false;
+            engPitch[1].readOnly = false;
+        }
+        else
+        {
+            engVol[0].readOnly = true;
+            engVol[1].readOnly = true;
+            engPitch[0].readOnly = true;
+            engPitch[1].readOnly = true;
+        }
+
+        engVol[0].text = vol0;
+        engVol[1].text = vol1;
+        engPitch[0].text = pitch0;
+        engPitch[1].text = pitch1;
     }
 }

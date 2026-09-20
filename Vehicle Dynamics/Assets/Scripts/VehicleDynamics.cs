@@ -358,7 +358,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void OnValidate()
     {
-        VehicleSetUp();
+        //VehicleSetUp();
     }
 
     void FixedUpdate()
@@ -591,12 +591,9 @@ public class VehicleDynamics : MonoBehaviour
             transform.rotation = Quaternion.Euler(0, 0, 0);
             GameObject.Find("Editor Canvas").GetComponent<EditorScript>().ToEditor(savedData);
 
-            if(savedData != null)
-            {
-                CarData temp = savedData;
-                temp.loaderIgnore = true;
-                FileHandler.SaveCar(temp, "temp_car");
-            }
+            CarData temp = savedData;
+            temp.loaderIgnore = true;
+            FileHandler.SaveCar(temp, "temp_car");
         }
         physicsUpdate = true;
     }
@@ -1362,7 +1359,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Back to editor
-        if (Back.WasPressedThisFrame())
+        if (Back.WasPressedThisFrame() && SceneManager.GetActiveScene().name != "Editor")
         {
             SceneManager.LoadScene("Editor");
         }
@@ -1653,10 +1650,13 @@ public class VehicleDynamics : MonoBehaviour
         engine_friction = float.Parse(data.engine_friction);
         finalDrive = float.Parse(data.finalDrive);
         reverseRatio = float.Parse(data.reverseRatio);
-        gearRatio = new float[data.gearRatio.Length];
-        for (int i=0; i<gearRatio.Length; i++)
+        if (!data.is_EV)
         {
-            gearRatio[i] = (i < data.gearRatio.Length) ? float.Parse(data.gearRatio[i]) : 0;
+            gearRatio = new float[data.gearRatio.Length];
+            for (int i=0; i<gearRatio.Length; i++)
+            {
+                gearRatio[i] = (i < data.gearRatio.Length) ? float.Parse(data.gearRatio[i]) : 0;
+            }
         }
         drive = data.drive;
         lockDifferential = data.lockDifferential;

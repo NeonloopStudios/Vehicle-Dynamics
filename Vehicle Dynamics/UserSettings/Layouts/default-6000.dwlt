@@ -118,7 +118,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 1
-  controlID: 47430
+  controlID: 529
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -144,7 +144,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 0
-  controlID: 47431
+  controlID: 530
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -170,7 +170,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 47432
+  controlID: 531
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -197,7 +197,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 56}
   m_MaxSize: {x: 24288, y: 8096}
   vertical: 0
-  controlID: 47433
+  controlID: 532
   draggingID: 0
 --- !u!114 &9
 MonoBehaviour:
@@ -287,7 +287,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 1
   m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: ProjectBrowser
+  m_Name: ConsoleWindow
   m_EditorClassIdentifier: 
   m_Children: []
   m_Position:
@@ -296,14 +296,14 @@ MonoBehaviour:
     y: 668.6667
     width: 1270.6666
     height: 251.33331
-  m_MinSize: {x: 231, y: 276}
-  m_MaxSize: {x: 10001, y: 10026}
-  m_ActualView: {fileID: 18}
+  m_MinSize: {x: 101, y: 126}
+  m_MaxSize: {x: 4001, y: 4026}
+  m_ActualView: {fileID: 19}
   m_Panes:
   - {fileID: 18}
   - {fileID: 19}
-  m_Selected: 0
-  m_LastSelected: 1
+  m_Selected: 1
+  m_LastSelected: 0
 --- !u!114 &13
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -744,8 +744,7 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -1336
-      - m_Data: 50932
+      - m_Data: -1338
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1254,9 +1253,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 235.12466, y: 154.02615, z: 0.3835657}
+    m_Target: {x: 360.39117, y: 123.584076, z: 1.2802567}
     speed: 2
-    m_Value: {x: 235.12466, y: 154.02615, z: 0.3835657}
+    m_Value: {x: 360.39117, y: 123.584076, z: 1.2802567}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1306,9 +1305,9 @@ MonoBehaviour:
     speed: 2
     m_Value: {x: 0, y: 0, z: 0, w: 1}
   m_Size:
-    m_Target: 226.30869
+    m_Target: 136.63927
     speed: 2
-    m_Value: 216.56334
+    m_Value: 136.63927
   m_Ortho:
     m_Target: 1
     speed: 2
@@ -1410,19 +1409,17 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 79}
     m_SelectedIDs:
-    - m_Data: 59570
+    - m_Data: 61170
     m_LastClickedID:
-      m_Data: 59570
+      m_Data: 61170
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 59570
-    - m_Data: 59572
-    - m_Data: 59574
-    - m_Data: 59576
-    - m_Data: 59578
-    - m_Data: 59580
-    - m_Data: 1000000000
-    - m_Data: 2147483647
+    - m_Data: 61170
+    - m_Data: 61172
+    - m_Data: 61174
+    - m_Data: 61176
+    - m_Data: 61178
+    - m_Data: 61180
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1455,14 +1452,12 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 59570
-    - m_Data: 59572
-    - m_Data: 59574
-    - m_Data: 59576
-    - m_Data: 59578
-    - m_Data: 59580
-    - m_Data: 1000000000
-    - m_Data: 2147483647
+    - m_Data: 61170
+    - m_Data: 61172
+    - m_Data: 61174
+    - m_Data: 61176
+    - m_Data: 61178
+    - m_Data: 61180
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
