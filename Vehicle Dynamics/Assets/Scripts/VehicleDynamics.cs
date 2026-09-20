@@ -1472,7 +1472,8 @@ public class VehicleDynamics : MonoBehaviour
 
     Vector3 AeroLoads(float percent, float rideHeight, int axle)
     {
-        float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : height * trackwidth * 0.5f;
+        float frontalArea = (frontalAreaOverride > 0) ? frontalAreaOverride : height * trackwidth;
+        frontalArea *= 0.5f;
         float opt_pos = tireDiam / 2;
 
         float cd_axle = percent * cd;
