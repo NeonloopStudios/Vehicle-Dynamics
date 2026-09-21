@@ -1,0 +1,11 @@
+Model Information:
+* title:	LADDER FRAME CHASSIS
+* source:	https://sketchfab.com/3d-models/ladder-frame-chassis-104cc916740c4754b05ab40dd3cd2a00
+* author:	VR DESIGNER (https://sketchfab.com/vr.designer_09)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "LADDER FRAME CHASSIS" (https://sketchfab.com/3d-models/ladder-frame-chassis-104cc916740c4754b05ab40dd3cd2a00) by VR DESIGNER (https://sketchfab.com/vr.designer_09) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

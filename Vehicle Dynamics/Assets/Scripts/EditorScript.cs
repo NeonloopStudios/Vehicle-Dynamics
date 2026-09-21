@@ -25,6 +25,7 @@ public class EditorScript : MonoBehaviour
     public TMP_Text saveText;
     public GameObject loadMenu;
     public TMP_Dropdown selectLoad;
+    public TMP_Text description;
 
     [Header("Chassis & Mass")]
     public TMP_InputField carName;
@@ -88,8 +89,10 @@ public class EditorScript : MonoBehaviour
     public TMP_Dropdown engSoundLayer;
     public TMP_InputField[] engVol = new TMP_InputField[2];
     public TMP_InputField[] engPitch = new TMP_InputField[2];
+    public GameObject engGainObj;
     public TMP_InputField[] gearVol = new TMP_InputField[2];
     public TMP_InputField[] gearPitch = new TMP_InputField[2];
+    public TMP_Text gearGainText;
     
     //Private
     CarData data;
@@ -102,8 +105,12 @@ public class EditorScript : MonoBehaviour
     float turn = 0;
     int tab;
     int gearNow;
-    bool ignoreEng;
-    bool doubleLoad;
+    int layerNow;
+    float waitTime = -1;
+    bool playEngine;
+    bool playGears;
+    float engFactor;
+    float gearFactor;
     
     void Start()
     {
@@ -117,6 +124,7 @@ public class EditorScript : MonoBehaviour
         blockPanel.SetActive(false);
         saveMenu.SetActive(false);
         loadMenu.SetActive(false);
+        ChangeDescription("");
 
         //Shell
         renderShell.ClearOptions();
@@ -132,6 +140,7 @@ public class EditorScript : MonoBehaviour
         string name = (loadCarOnStart != null && loadCarOnStart != "") ? loadCarOnStart : "base_car";
         data = FileHandler.LoadCar(name);
         revertData[0] = data;
+        ToEditor(data);
         UpdateVehicle(data);
     }
 
@@ -139,6 +148,11 @@ public class EditorScript : MonoBehaviour
     {
         ScaleCamera(data);
         HandleUI();
+
+        if(waitTime>0) waitTime -= Time.deltaTime;
+
+        //Play Engine
+        EngineAndGear();
     }
 
     void UpdateVehicle(CarData data)
@@ -204,6 +218,58 @@ public class EditorScript : MonoBehaviour
                 tabObjs[i].SetActive(false);
             }
         }
+    }
+
+    void EngineAndGear()
+    {
+        //Engine
+        if (playEngine)
+        {
+            engFactor += Time.deltaTime / 3.5f; 
+        }
+        else
+        {
+            float lerp = 0.015f;
+            engFactor = Mathf.Lerp(engFactor, 0, lerp);
+            if(engFactor<2*lerp) engFactor = 0;
+        }
+        if(engFactor>=1) playEngine = false;
+        int bound = (engSoundLayer.value == engSoundLayer.options.Count-1) ? engSoundLayer.options.Count-1 : 1;
+        for(int i=0; i<bound; i++)
+        {
+            if(data.is_EV) break;
+            if(bound == 1) i = engSoundLayer.value;
+            float vol_e = data.engineGain[i].x + 1.1f*data.engineGain[i].y * engFactor;
+            float pitch_e = data.engineGain[i].z + 1.1f*data.engineGain[i].w * engFactor;
+
+            if(engFactor==0) vol_e = 0;
+
+            car.engineSound[i].volume = Mathf.Lerp(car.engineSound[i].volume, vol_e, 1.1f) * car.sfx_volume / 6.5f;
+            car.engineSound[i].pitch = Mathf.Lerp(car.engineSound[i].pitch, pitch_e, 1.1f);
+        }
+        for(int i=0; i<car.engineSound.Length; i++)
+        {
+            if(engSoundLayer.value != engSoundLayer.options.Count-1 && engSoundLayer.value != i) car.engineSound[i].volume = 0;
+        }
+
+        //Gearbox
+        if (playGears)
+        {
+            gearFactor += Time.deltaTime / 4.5f; 
+        }
+        else
+        {
+            float lerp = 0.005f;
+            gearFactor = Mathf.Lerp(gearFactor, 0, lerp);
+            if(gearFactor<2*lerp) gearFactor = 0;
+        }
+        if(gearFactor>=1) playGears = false;
+        float vol_g = data.gearGain.x + 1.1f*data.gearGain.y * gearFactor;
+        float pitch_g = data.gearGain.z + 1.1f*data.gearGain.w * gearFactor;
+        if(gearFactor==0) vol_g = 0;
+
+        car.gearSound.volume = Mathf.Lerp(car.gearSound.volume, vol_g, 1.1f) * car.sfx_volume / 6.5f;
+        car.gearSound.pitch = Mathf.Lerp(car.gearSound.pitch, pitch_g, 1.1f);
     }
 
     //Set editor values from given car data
@@ -329,26 +395,27 @@ public class EditorScript : MonoBehaviour
             j++;
         }
         renderShell.value = (indx >= 0) ? indx : 0;
-        UpdateEngSound();
+        if (!newData.is_EV)
+        {
+            engGainObj.SetActive(true);
+            UpdateEngSound();
+        }
+        else
+        {
+            engGainObj.SetActive(false);
+        }
+        gearGainText.text = (!newData.is_EV) ? "Gearbox Sound" : "Engine Sound";
         gearVol[0].text = newData.gearGain.x.ToString("F3");
         gearVol[1].text = newData.gearGain.y.ToString("F3");
         gearPitch[0].text = newData.gearGain.z.ToString("F3");
         gearPitch[1].text = newData.gearGain.w.ToString("F3");
-
-        if (doubleLoad)
-        {
-            doubleLoad = false;
-            data = FileHandler.LoadCar(selectLoad.captionText.text);
-            revertData[0] = data;
-            UpdateVehicle(data);
-            ignoreEng = true;
-            EditorChange();
-        }
     }
 
     //Collect car data from editor
     CarData FromEditor()
     {
+        if(waitTime > 0) return null;
+        
         CarData newData = new CarData();
         int dig = 2;
         newData.carName = carName.text;
@@ -417,7 +484,12 @@ public class EditorScript : MonoBehaviour
         {
             gearNow = gears.value;
             newData.gearRatio = data.gearRatio;
+            if(newData.gearRatio==null || newData.gearRatio.Length < 2) newData.gearRatio = new string[2];
             newData.gearRatio[gearNow+1] = Round(gearRatio.text, dig, 0.01f, 100f);
+        }
+        else
+        {
+            newData.gearRatio = new string[0];
         }
         if(drive.value == 0) newData.drive = driveType.FWD;
         if(drive.value == 1) newData.drive = driveType.RWD;
@@ -436,20 +508,21 @@ public class EditorScript : MonoBehaviour
         newData.aero_sensitivity[0] = Round(aero_sensitivity[0].text, dig, 0.1f, 1000);
         newData.aero_sensitivity[1] = Round(aero_sensitivity[1].text, dig, 0.1f, 1000);
         newData.shellName = (renderShell.value > 0) ? car.shells[renderShell.value-1].shellName : "";
-        newData.engineGain = data.engineGain;
-        int layer = Mathf.Clamp(engSoundLayer.value, 0, 3);
+        if(!newData.is_EV){
+            newData.engineGain = data.engineGain;
+            if(newData.engineGain == null || newData.engineGain.Length == 0) newData.engineGain = new Vector4[4];
+        }
+        int layer = Mathf.Clamp(engSoundLayer.value, 0, engSoundLayer.options.Count-2);
         float.TryParse(engVol[0].text, out float volX);
         float.TryParse(engVol[1].text, out float volY);
         float.TryParse(engPitch[0].text, out float pitchZ);
         float.TryParse(engPitch[1].text, out float pitchW);
-        if(!ignoreEng) newData.engineGain[layer] = new Vector4(volX, volY, pitchZ, pitchW);
+        if(!newData.is_EV && engSoundLayer.value < engSoundLayer.options.Count-1) newData.engineGain[layer] = new Vector4(volX, volY, pitchZ, pitchW);
         float.TryParse(gearVol[0].text, out float gearVolX);
         float.TryParse(gearVol[1].text, out float gearVolY);
         float.TryParse(gearPitch[0].text, out float gearPitchZ);
         float.TryParse(gearPitch[1].text, out float gearPitchW);
         newData.gearGain = new Vector4(gearVolX, gearVolY, gearPitchZ, gearPitchW);
-        
-        ignoreEng = false;
         return newData;
     }
 
@@ -482,9 +555,13 @@ public class EditorScript : MonoBehaviour
         revertData[2] = revertData[1];
         revertData[1] = revertData[0];
         revertData[0] = data;
-        data = FromEditor();
-        if(data != null) UpdateVehicle(data);
-        Debug.Log(data.carName);
+        CarData temp = FromEditor();
+        if (temp != null)
+        {
+            data = temp;
+            UpdateVehicle(data);
+        }
+        ChangeDescription("");
     }
 
     public void ClickSave()
@@ -522,12 +599,11 @@ public class EditorScript : MonoBehaviour
 
     public void ConfirmLoad()
     {
-        doubleLoad = true;
+        waitTime = 0.5f;
         data = FileHandler.LoadCar(selectLoad.captionText.text);
         revertData[0] = data;
+        ToEditor(data);
         UpdateVehicle(data);
-        ignoreEng = true;
-        EditorChange();
         
         blockPanel.SetActive(false);
         loadMenu.SetActive(false);
@@ -577,16 +653,19 @@ public class EditorScript : MonoBehaviour
         EditorChange();
     }
 
-    public void UpdateEngSound()
+    public void UpdateEngSound(bool valChange = false)
     {
+        if(valChange && waitTime > 0) return;
+        
         int index = engSoundLayer.value;
         string vol0 = "--";
         string vol1 = "--";
         string pitch0 = "--";
         string pitch1 = "--";
 
-        if(index <= 3 && index < data.engineGain.Length)
+        if(index < engSoundLayer.options.Count-1 && index < data.engineGain.Length)
         {
+            if(data.engineGain[index] == null) data.engineGain[index] = new Vector4();
             vol0 = data.engineGain[index].x.ToString("F3");
             vol1 = data.engineGain[index].y.ToString("F3");
             pitch0 = data.engineGain[index].z.ToString("F3");
@@ -608,5 +687,211 @@ public class EditorScript : MonoBehaviour
         engVol[1].text = vol1;
         engPitch[0].text = pitch0;
         engPitch[1].text = pitch1;
+    }
+
+    public void PlayEngine()
+    {
+        playEngine = true;
+        engFactor = 0;
+    }
+
+    public void PlayGears()
+    {
+        playGears = true;
+        gearFactor = 0;
+    }
+
+    public void ChangeDescription(string field)
+    {
+        string c = "";
+
+        if (field == "")
+        {
+            c = "";
+        }
+        if (field == "wheelbase")
+        {
+            c = "The distance between front and rear wheels. A longer wheelbase makes high-speed driving more stable, while a shorter one turns tighter and faster.";
+        }
+        if (field == "trackwidth")
+        {
+            c = "The width between the left and right wheels. A wider track reduces side-to-side weight shift, providing higher cornering stability and grip.";
+        }
+        if (field == "height")
+        {
+            c = "The height of the vehicle body. This sets the frontal profile for air resistance and can influence the height of the car's center of mass.";
+        }
+        if (field == "sprungMass")
+        {
+            c = "The weight supported by the suspension. Heavier sprung mass causes more body lean and longer braking distances, requiring stiffer springs to control.";
+        }
+        if (field == "COG")
+        {
+            c = "The 3D Center of Gravity offset from mid-wheelbase, mid-trackwidth, and the ground. Lower vertical COG cuts down on body roll and pitch, while shifting it front or rear changes handling balance.";
+        }
+        if (field == "maxSteerAngle")
+        {
+            c = "The maximum angle the front wheels can turn. Higher values allow tighter turning radii at low speeds, but less precision at high speed.";
+        }
+        if (field == "steerMaxNerf")
+        {
+            c = "Limits the max steering angle at higher speeds, allowing for improved input precision. This prevents front tires from scrubbing too hard and stops sudden high-speed spinouts.";
+        }
+        if (field == "shellName")
+        {
+            c = "The name of the body model linked to this car. It has no influence on vehicle dynamics, but serves as a visual refference.";
+        }
+        if (field == "tireDiam")
+        {
+            c = "The diameter of the tires. Bigger tires change overall gearing, cushion bumps better, and slightly increase top speed.";
+        }
+        if (field == "tire_k")
+        {
+            c = "The vertical stiffness of the tire rubber. Stiffer tires give sharp steering response, while softer tires absorb track bumps better.";
+        }
+        if (field == "tire_damp")
+        {
+            c = "How quickly the tire rubber stops bouncing. Damping prevents the wheels from oscillating and hopping over quick bumps.";
+        }
+        if (field == "rolling_resistance")
+        {
+            c = "The continuous drag force from tire rubber flexing on the track surface. Higher values reduce coasting distance and top speed.";
+        }
+        if (field == "track_tire")
+        {
+            c = "How sticky the tire rubber is. Consumer cars sit between 0.0 and 0.1, while race tires have higher values, boosting overall cornering and braking grip.";
+        }
+        if (field == "base_tire_groove")
+        {
+            c = "Tread depth ratio. It determines how well tires channel water in wet conditions versus how much dry rubber touches the track. Increasing this boosts wet, gravel, or snow grip, but decreases dry grip";
+        }
+        if (field == "clearance")
+        {
+            c = "The distance between the car floor and the track surface. Lower clearance can lower the center of gravity but risks scraping over curbs.";
+        }
+        if (field == "ackermann_percent")
+        {
+            c = "Angles the inner front wheel more than the outer wheel during turns. Higher values improve low-speed turning efficiency. Formula cars use negative Ackermann to employ scrubbing for grip.";
+        }
+        if (field == "wheelMass")
+        {
+            c = "The weight of a single wheel assembly. Lighter wheels react faster to bumps and accelerate quicker due to lower rotational inertia.";
+        }
+        if (field == "fq")
+        {
+            c = "Front and rear suspension bounce stiffness in Hertz. Higher values suit flat race tracks, while lower values offer better bump absorption.";
+        }
+        if (field == "rollGradient")
+        {
+            c = "How many degrees the body leans per G-force of cornering. Lower numbers mean stiffer anti-roll setups and faster turn-in response.";
+        }
+        if (field == "extra_ARB")
+        {
+            c = "Front and rear anti-roll bar stiffness offset. A front bar that is stiffer than the rear generates understeer; the opposite is true for oversteer.";
+        }
+        if (field == "antiDive")
+        {
+            c = "Front suspension geometry that resists nose-dipping under hard braking. Keeps the car level for better braking stability.";
+        }
+        if (field == "antiLift")
+        {
+            c = "Rear suspension geometry that prevents the back end from lifting up during heavy braking or squating under hard acceleration.";
+        }
+        if (field == "ratioDamp_c")
+        {
+            c = "Shock absorber compression stiffness. Controls how fast the suspension compresses when hitting bumps or loading weight into corners.";
+        }
+        if (field == "ratioDamp_r")
+        {
+            c = "Shock absorber rebound stiffness. Controls how quickly springs push back out after compressing, preventing the body from bouncing.";
+        }
+        if (field == "peakPower")
+        {
+            c = "Total electric motor power. Dictates motor acceleration and top-end pull.";
+            if(!data.is_EV) c = "Peak engine horsepower. Higher numbers give faster overall acceleration and higher top speeds when kept in the powerband.";
+        }
+        if (field == "high_rpm")
+        {
+            c = "The maximum RPM that the motor can reach. The final drive must be adjusted to make sure the car reaches the desired top speed.";
+            if(!data.is_EV) c = "The engine RPM limit. Driving past this triggers rev limiters and forces gear shifts to protect the engine.";
+        }
+        if (field == "idle_rpm")
+        {
+            c = "Engine speed when sitting at a stop with no gas applied. Keeps the motor running and provides initial launch torque.";
+        }
+        if (field == "engine_inertia")
+        {
+            c = "How heavy the engine flywheel feels. Lower inertia lets engine RPM rev up and down fast, making shifts snappier.";
+        }
+        if (field == "engine_friction")
+        {
+            c = "Internal drag inside the engine. Higher values slow down revs faster off-throttle and increase engine braking effect.";
+        }
+        if (field == "finalDrive")
+        {
+            c = "The main gear ratio scaling the entire gearbox. Higher numbers give punchier acceleration, while lower numbers increase top speed.";
+        }
+        if (field == "reverseRatio")
+        {
+            c = "The gear ratio used for reverse. Determines backing-up speed and reverse throttle sensitivity.";
+        }
+        if (field == "gearRatio")
+        {
+            c = "List of forward gear ratios. Lower numerical ratios favour high top speeds; higher ratios deliver faster acceleration.";
+        }
+        if (field == "drive")
+        {
+            c = "The traction type strongly influences power delivery, traction, cornering balance, and the required driving style.";
+        }
+        if (field == "lockDifferential")
+        {
+            c = "Locks left and right wheels together, helping the rear wheels break traction for drifting.";
+        }
+        if (field == "brakeTarget")
+        {
+            c = "Max braking power in G-forces. Controls maximum stopping power delivered by the breaks. This must be adjusted to ensure that the tires don't lock up instantly.";
+        }
+        if (field == "brakeBias")
+        {
+            c = "Braking balance percentage sent to the front. More front bias adds stability; more rear bias lets the car rotate into turns.";
+        }
+        if (field == "cd")
+        {
+            c = "Aerodynamic drag coefficient. Higher drag slows the car down significantly at high speeds and reduces overall top speed.";
+        }
+        if (field == "ratio_LD")
+        {
+            c = "Lift to drag ratio. More negative values give stronger cornering grip at speed without adding too much top-speed drag. A positive value indicates that the car produce lift at speed, making it unstable.";
+        }
+        if (field == "frontalAreaOverride")
+        {
+            c = "Overrides default vehicle size measurements for air resistance math. Directly increases or decreases overall drag forces. Leave ''0'' for default calculations.";
+        }
+        if (field == "aeroBalance_f")
+        {
+            c = "Percentage of downforce pushing on front wheels. Higher front balance reduces high-speed understeer but can make the rear loose.";
+        }
+        if (field == "aero_sensitivity")
+        {
+            c = "Changes aero forces based on pitch and ride height. Simulates ground-effect downforce loss when the car leans or rides too high.";
+        }
+        if (field == "vol_base")
+        {
+            c = "The baseline of the audio volume for this sound.";
+        }
+        if (field == "vol_gain")
+        {
+            c = "The increase in volume of this sound with increasing speed.";
+        }
+        if (field == "pitch_base")
+        {
+            c = "The baseline of the audio pitch for this sound.";
+        }
+        if (field == "pitch_gain")
+        {
+            c = "The increase in pitch of this sound with increasing speed.";
+        }
+
+        description.text = c;
     }
 }

@@ -11,6 +11,7 @@ using UnityEngine.VFX;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine.SceneManagement;
+using System.Runtime.Serialization.Formatters;
 
 [System.Serializable]
 public class Surface
@@ -126,6 +127,7 @@ public class VehicleDynamics : MonoBehaviour
     public Vector2 camMoveCoeff; //x is for wheelbase direction, y is for height direction
     public Vector4[] engineGain; //x is base volume; y is volume gain; z is base pitch; w is pitch gain
     public Vector4 gearGain; //for EVs it is engine gain
+    public float base_wheel_offset;
     
     [Header("References")]
     public Rigidbody rb;
@@ -159,7 +161,7 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject infoPanelObj;
     public GameObject upPanelObj;
     public ParticleSystem[] tireFumes;
-    bool physicsUpdate;
+    public Transform[] base_wheels = new Transform[4];
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -224,6 +226,7 @@ public class VehicleDynamics : MonoBehaviour
     Vector3Int infoIndex; //x is tab; y is row; z is 0 when the panel is closed and 1 when open
     Vector2Int infoMax; //x is max number of tabs; y is max number of rows per tab (including tab)
     CarData savedData;
+    bool physicsUpdate;
 
     //PID Force
     [Header("PID Force")]
@@ -291,7 +294,7 @@ public class VehicleDynamics : MonoBehaviour
         UpdateValues();
 
         //Sound and Visual Effects
-        SoundEffects();
+        if(!editorMode) SoundEffects();
         VisualEffects();
 
         if (saveCar && !editorMode)
@@ -312,7 +315,7 @@ public class VehicleDynamics : MonoBehaviour
         if (!editorMode)
         {
             cam.SetActive(true);
-            CameraPositioner();
+            if(physicsUpdate) CameraPositioner();
         }
         else
         {
@@ -541,6 +544,27 @@ public class VehicleDynamics : MonoBehaviour
 
         //Camera Positions from shell
         CamPos[] tempCamPos = shells[shellNr].shell.GetComponent<ShellHandler>().camPositions;
+
+        if(shellName == "")
+        {
+            tempCamPos = new CamPos[2];
+            tempCamPos[0] = new CamPos();
+            tempCamPos[0].pos[0] = "0";
+            tempCamPos[0].pos[1] = "1.3";
+            tempCamPos[0].pos[2] = "-1.5";
+            tempCamPos[0].rot[0] = "10";
+            tempCamPos[0].rot[1] = "0";
+            tempCamPos[0].rot[2] = "0";
+
+            tempCamPos[1] = new CamPos();
+            tempCamPos[1].pos[0] = "0";
+            tempCamPos[1].pos[1] = "0.82";
+            tempCamPos[1].pos[2] = "-0.2";
+            tempCamPos[1].rot[0] = "0";
+            tempCamPos[1].rot[1] = "0";
+            tempCamPos[1].rot[2] = "0";
+        }
+        
         if(tempCamPos.Length-1 < camIndex) camIndex = 0;
         camPos = new CamPos[tempCamPos.Length];
         for(int i=0; i<tempCamPos.Length; i++)
@@ -1069,8 +1093,18 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Spin and move shell wheels
-        if(currentShell==null) return;
-        currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2, clearance, shells[shellNr].localPos.y);
+        if (currentShell == null)
+        {
+            base_wheels[i].gameObject.SetActive(true);
+            Vector3 tempPos = base_wheels[i].localPosition;
+            Vector3 newPos = new Vector3(tempPos.x / transform.localScale.x, (tirePos[i] - tireDiam/2 - base_wheel_offset) / transform.localScale.y, tempPos.z / transform.localScale.z);
+            base_wheels[i].localPosition = newPos;
+        }
+        else
+        {
+            currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2, clearance, shells[shellNr].localPos.y);
+            base_wheels[i].gameObject.SetActive(false);
+        }
     }
 
     void InputControls()
@@ -1249,6 +1283,10 @@ public class VehicleDynamics : MonoBehaviour
                     {
                         lockDifferential = !lockDifferential;
                     }
+                    if(infoIndex.y == 7)
+                    {
+                        autoshift = !autoshift;
+                    }
                 }
                 else if(infoIndex.x == 1) //Circuit
                 {
@@ -1327,6 +1365,10 @@ public class VehicleDynamics : MonoBehaviour
                     if(infoIndex.y == 6)
                     {
                         lockDifferential = !lockDifferential;
+                    }
+                    if(infoIndex.y == 7)
+                    {
+                        autoshift = !autoshift;
                     }
                 }
                 else if(infoIndex.x == 1) //Circuit
@@ -1655,7 +1697,7 @@ public class VehicleDynamics : MonoBehaviour
             gearRatio = new float[data.gearRatio.Length];
             for (int i=0; i<gearRatio.Length; i++)
             {
-                gearRatio[i] = (i < data.gearRatio.Length) ? float.Parse(data.gearRatio[i]) : 0;
+                gearRatio[i] = (data.gearRatio[i] != null && i < data.gearRatio.Length) ? float.Parse(data.gearRatio[i]) : 0;
             }
         }
         drive = data.drive;
@@ -1753,7 +1795,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             float rpm_factor = Mathf.Clamp01(engineSpeed[5] * ToRpm / redline_rpm);
             float vol_e = (engineOn) ? engineGain[i].x + engineGain[i].y * rpm_factor * (0.2f + (throttle / 1.11f)) : 0;
-            float pitch_e = (engineOn) ? engineGain[i].z + engineGain[i].w * rpm_factor : engineGain[i].z / 2;
+            float pitch_e = (engineOn) ? engineGain[i].z + 1.1f*engineGain[i].w * rpm_factor : engineGain[i].z / 2;
 
             engineSound[i].volume = Mathf.Lerp(engineSound[i].volume, vol_e, 1.1f) * sfx_volume / 10;
             engineSound[i].pitch = Mathf.Lerp(engineSound[i].pitch, pitch_e, 1.1f);
@@ -1952,7 +1994,7 @@ public class VehicleDynamics : MonoBehaviour
         infoText[1].text = "";
         if(infoIndex.x == 0)
         {
-            infoMax.y = 7;
+            infoMax.y = 8;
             infoText[1].text += "SETUP \n";
 
             infoText[0].text += "Vehicle \n";
@@ -1974,6 +2016,9 @@ public class VehicleDynamics : MonoBehaviour
 
             infoText[0].text += "Locked Differential \n";
             infoText[1].text += lockDifferential + "\n";
+
+            infoText[0].text += "Autoshifter \n";
+            infoText[1].text += autoshift + "\n";
         }
         else if(infoIndex.x == 1)
         {

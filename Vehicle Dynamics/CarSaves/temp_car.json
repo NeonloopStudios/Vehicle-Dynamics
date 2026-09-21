@@ -1,110 +1,108 @@
 {
-    "carName": "formula_v10",
+    "carName": "base_car",
     "loaderIgnore": true,
-    "wheelbase": "2.00",
-    "trackwidth": "3.00",
-    "height": "0.98",
-    "sprungMass": "605.00",
+    "wheelbase": "2.42",
+    "trackwidth": "1.48",
+    "height": "1.48",
+    "sprungMass": "924.00",
     "COG": [
         "0.00",
-        "0.30",
-        "-0.15"
+        "0.48",
+        "0.10"
     ],
-    "maxSteerAngle": "20.00",
-    "steerSpeed": "35.00",
-    "steerSpeedNerf": "1.20",
-    "steerMaxNerf": "1.60",
-    "shellName": "ferrari_f2004",
-    "tireDiam": "0.52",
-    "tire_k": "250000.00",
-    "tire_damp": "50.00",
-    "rolling_resistance": "0.010",
-    "track_tire": "0.80",
-    "base_tire_groove": "0.10",
-    "clearance": "0.07",
-    "ackermann_percent": "-0.5",
-    "wheelMass": "20.00",
+    "maxSteerAngle": "38.00",
+    "steerSpeed": "38.00",
+    "steerSpeedNerf": "1.00",
+    "steerMaxNerf": "3.30",
+    "shellName": "",
+    "tireDiam": "0.58",
+    "tire_k": "190000.00",
+    "tire_damp": "40.00",
+    "rolling_resistance": "0.015",
+    "track_tire": "0.00",
+    "base_tire_groove": "0.20",
+    "clearance": "0.15",
+    "ackermann_percent": "0.55",
+    "wheelMass": "16.50",
     "fq": [
-        "3.00",
-        "3.20"
+        "1.50",
+        "1.70"
     ],
-    "rollGradient": "0.20",
+    "rollGradient": "1.40",
     "extra_ARB": [
         "0.20",
         "-0.20"
     ],
     "antiDive": "0.40",
-    "antiLift": "0.25",
-    "ratioDamp_c": "0.50",
-    "ratioDamp_r": "0.60",
+    "antiLift": "0.40",
+    "ratioDamp_c": "0.40",
+    "ratioDamp_r": "0.50",
     "is_EV": false,
     "kw_power": "0",
     "rated_rpm": "0",
-    "horsepower": "865.00",
-    "redline_rpm": "19500.00",
-    "idle_rpm": "4100.00",
-    "engine_inertia": "0.005",
-    "engine_friction": "0.030",
-    "finalDrive": "5.80",
-    "reverseRatio": "-2.53",
+    "horsepower": "67.00",
+    "redline_rpm": "6500.00",
+    "idle_rpm": "850.00",
+    "engine_inertia": "0.02",
+    "engine_friction": "0.02",
+    "finalDrive": "6.50",
+    "reverseRatio": "-3.63",
     "gearRatio": [
         "0.00",
-        "2.57",
-        "1.95",
-        "1.65",
-        "1.38",
-        "1.18",
-        "1.06",
-        "0.96"
+        "3.73",
+        "2.06",
+        "1.35",
+        "1.01",
+        "0.89"
     ],
-    "drive": 1,
+    "drive": 0,
     "lockDifferential": false,
-    "brakeTarget_g": "3.70",
-    "brakeBias_f": "0.70",
-    "cd": "0.95",
-    "ratio_LD": "-4.550",
-    "frontalAreaOverride": "0.00",
-    "aeroBalance_f": "0.30",
+    "brakeTarget_g": "0.80",
+    "brakeBias_f": "0.62",
+    "cd": "0.10",
+    "ratio_LD": "0.043",
+    "frontalAreaOverride": "0",
+    "aeroBalance_f": "0.45",
     "aero_sensitivity": [
-        "350.00",
-        "170.00"
+        "25.00",
+        "18.00"
     ],
     "engineGain": [
+        {
+            "x": 0.10999999940395355,
+            "y": 0.10000000149011612,
+            "z": 1.0,
+            "w": 2.700000047683716
+        },
+        {
+            "x": 0.009999999776482582,
+            "y": 0.019999999552965165,
+            "z": 1.0,
+            "w": 1.2999999523162842
+        },
+        {
+            "x": 0.013000000268220902,
+            "y": 0.10000000149011612,
+            "z": 1.0,
+            "w": 2.0999999046325685
+        },
+        {
+            "x": 0.009999999776482582,
+            "y": 0.15000000596046449,
+            "z": 0.4000000059604645,
+            "w": 1.2000000476837159
+        },
         {
             "x": 0.0,
             "y": 0.0,
             "z": 0.0,
             "w": 0.0
-        },
-        {
-            "x": 0.014999999664723874,
-            "y": 0.014999999664723874,
-            "z": 1.399999976158142,
-            "w": 1.5
-        },
-        {
-            "x": 0.07000000029802323,
-            "y": 0.25,
-            "z": 1.5,
-            "w": 1.899999976158142
-        },
-        {
-            "x": 0.03999999910593033,
-            "y": 0.11999999731779099,
-            "z": 1.5,
-            "w": 1.2000000476837159
-        },
-        {
-            "x": 0.03999999910593033,
-            "y": 0.05000000074505806,
-            "z": 1.2000000476837159,
-            "w": 0.5
         }
     ],
     "gearGain": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 0.0,
-        "w": 0.0
+        "x": 0.019999999552965165,
+        "y": 0.03999999910593033,
+        "z": 0.4000000059604645,
+        "w": 0.800000011920929
     }
 }
