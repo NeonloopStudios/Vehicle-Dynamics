@@ -128,6 +128,7 @@ public class VehicleDynamics : MonoBehaviour
     public Vector4[] engineGain; //x is base volume; y is volume gain; z is base pitch; w is pitch gain
     public Vector4 gearGain; //for EVs it is engine gain
     public float base_wheel_offset;
+    public bool bounce_mode;
     
     [Header("References")]
     public Rigidbody rb;
@@ -235,6 +236,7 @@ public class VehicleDynamics : MonoBehaviour
     public float[] kd;
     Vector3[] integral = new Vector3[2];
     Vector3[] prevError = new Vector3[2];
+    Vector2 bounce_angle = new Vector2(-1, 1);
 
     //Input Actions
     InputAction W;
@@ -354,6 +356,8 @@ public class VehicleDynamics : MonoBehaviour
         {
             lap_timer -= Time.deltaTime;
         }
+
+        BounceProtocol(bounce_mode, 10f);
 
         //Debug.Log((localVel.magnitude * ToKph).ToString("F1") + " km/h   " + (trueAccel.magnitude / g).ToString("F2") + " g   " + gear + "gr   " + (engineSpeed[5] * ToRpm).ToString("F2") + " rpm   hb: " + handbrake + "   b: " + brake.ToString("F2")); //+ steerAngle.ToString("F2") + "   t: " + throttle.ToString("F2") + "   b: " + brake.ToString("F2"));
         //Debug.Log(OptimalSlip(surfaceNr, track_tire));
@@ -1097,12 +1101,14 @@ public class VehicleDynamics : MonoBehaviour
         {
             base_wheels[i].gameObject.SetActive(true);
             Vector3 tempPos = base_wheels[i].localPosition;
-            Vector3 newPos = new Vector3(tempPos.x / transform.localScale.x, (tirePos[i] - tireDiam/2 - base_wheel_offset) / transform.localScale.y, tempPos.z / transform.localScale.z);
+            float posZ = (i<2) ? wheelbase/2 : -wheelbase/2;
+            float posX = (i%2==0) ? -trackwidth/2 - 0.08f : trackwidth/2 + 0.08f;
+            Vector3 newPos = new Vector3(posX, (tirePos[i] - tireDiam/2 - base_wheel_offset) / transform.localScale.y, posZ);
             base_wheels[i].localPosition = newPos;
         }
         else
         {
-            currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2, clearance, shells[shellNr].localPos.y);
+            currentShell.GetComponent<ShellHandler>().MoveWheels(i, wheelAng[i], tirePos[i] - tireDiam/2, clearance, (shells[shellNr].localPos.y + shells[shellNr].tireVertOffset) * shells[shellNr].cubeScale.y * (height - clearance));
             base_wheels[i].gameObject.SetActive(false);
         }
     }
@@ -1797,8 +1803,8 @@ public class VehicleDynamics : MonoBehaviour
             float vol_e = (engineOn) ? engineGain[i].x + engineGain[i].y * rpm_factor * (0.2f + (throttle / 1.11f)) : 0;
             float pitch_e = (engineOn) ? engineGain[i].z + 1.1f*engineGain[i].w * rpm_factor : engineGain[i].z / 2;
 
-            engineSound[i].volume = Mathf.Lerp(engineSound[i].volume, vol_e, 1.1f) * sfx_volume / 10;
-            engineSound[i].pitch = Mathf.Lerp(engineSound[i].pitch, pitch_e, 1.1f);
+            engineSound[i].volume = Mathf.Clamp01(Mathf.Lerp(engineSound[i].volume, vol_e, 1.1f) * sfx_volume / 10);
+            engineSound[i].pitch = Mathf.Clamp(Mathf.Lerp(engineSound[i].pitch, pitch_e, 1.1f), -3f, 3f);
         }
 
         //Gear Noise
@@ -2265,5 +2271,27 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         return surf;
+    }
+
+    void BounceProtocol(bool active, float bounceSpeed = 1)
+    {
+        if(currentShell==null) return;
+        
+        if (!active)
+        {
+            bounce_angle.x = -1;
+            return;
+        }
+
+        if(bounce_angle.x < -0.4f) bounce_angle.y = 1;
+        if(bounce_angle.x >= 0.65f * Mathf.PI) bounce_angle.y = -1;
+        bounce_angle.x += Time.deltaTime * bounceSpeed * bounce_angle.y;
+        Debug.Log(bounce_angle);
+
+        var sh = currentShell.GetComponent<ShellHandler>();
+        Vector3 cubeScale = shells[shellNr].cubeScale;
+        Vector3 scale = new Vector3(cubeScale.x * trackwidth * (0.8f + Mathf.Cos(bounce_angle.x)/4.5f), cubeScale.y * (height - clearance) * (0.85f + Mathf.Sin(bounce_angle.x)/3f), cubeScale.z * wheelbase);
+
+        sh.ScaleShell(scale, justScale: true);
     }
 }

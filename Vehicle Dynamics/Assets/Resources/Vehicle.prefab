@@ -1860,32 +1860,62 @@ MonoBehaviour:
     cubeScale: {x: 58, y: 85.8, z: 37.5}
     localPos: {x: 0, y: -0.05, z: 0.04323}
     localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: 0.0493
     shell: {fileID: 4983129034845127137, guid: 55e7e7181ddb9044b83e27ed0cef2472, type: 3}
   - shellName: ferrari_f2004
     cubeScale: {x: 0.145, y: 0.185, z: 0.065}
     localPos: {x: 0, y: -0.02, z: -0.44}
     localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: 0
     shell: {fileID: 7473861750157097604, guid: dabfc9d2d281a6e43bf4ec68b1dd19ac, type: 3}
   - shellName: kart
     cubeScale: {x: 0.0103, y: 0.02, z: 0.0095}
     localPos: {x: 0, y: -0.1, z: 0.08}
     localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: 0
     shell: {fileID: 2104358354063072642, guid: 4c3095768e998fd48a8323d43c02386c, type: 3}
   - shellName: caterham_7
     cubeScale: {x: 0.61, y: 0.74, z: 0.34}
     localPos: {x: 0, y: -0.09, z: 0}
     localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: -0.04
     shell: {fileID: 6968316655275491884, guid: 8b6103d9ed0b33949a48fb2f73ea5315, type: 3}
   - shellName: dacia_logan
     cubeScale: {x: 0.65, y: 0.65, z: 0.38}
     localPos: {x: 0, y: -0.08, z: 0}
     localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: 0
     shell: {fileID: 7749149917548605670, guid: 1e33aa62b3ec8da44886b0f7ed290ed9, type: 3}
   - shellName: hoonicorn
     cubeScale: {x: 0.22, y: 0.29, z: 0.13}
     localPos: {x: 0, y: -0.08, z: -0.48}
     localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: -0.18
     shell: {fileID: 4705511203076990617, guid: a57a27984872fd140a459923e0253759, type: 3}
+  - shellName: lotus_72d
+    cubeScale: {x: 0.16, y: 0.26, z: 0.095}
+    localPos: {x: 0, y: -0.085, z: -0.02}
+    localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: -0.23
+    shell: {fileID: 4564792162141150810, guid: 115554e1161960e4fa07d3b0a3cab228, type: 3}
+  - shellName: mclaren_mp4
+    cubeScale: {x: 0.61, y: 1.1, z: 0.35}
+    localPos: {x: 0, y: -0.085, z: 0}
+    localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: 0
+    shell: {fileID: 5088416065811250523, guid: 3426333899b25be4ebd7f57b04917bf4, type: 3}
+  - shellName: porsche_908
+    cubeScale: {x: 0.155, y: 0.24, z: 0.09}
+    localPos: {x: 0, y: -0.13, z: -0.1}
+    localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: -0.42
+    shell: {fileID: 2782115320268196366, guid: d1dbb8ac6223a6e42b2d94aeeb96e03d, type: 3}
+  - shellName: toyota_yaris
+    cubeScale: {x: 0.68, y: 0.75, z: 0.42}
+    localPos: {x: 0, y: -0.07, z: -0.015}
+    localRot: {x: 0, y: 180, z: 0}
+    tireVertOffset: -0.1
+    shell: {fileID: 2566667444047873715, guid: ed76604b06a38024087921d734afdf1a, type: 3}
   shellName: ferrari_gt3
   tireDiam: 0.68
   tire_k: 220000
@@ -8924,7 +8954,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5276061135073867300
 Transform:
   m_ObjectHideFlags: 0
@@ -9014,7 +9044,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &514704543304253478
 Transform:
   m_ObjectHideFlags: 0
@@ -26422,7 +26452,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &8992488042793711730
 Transform:
   m_ObjectHideFlags: 0
@@ -27772,7 +27802,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &3306493792679361789
 Transform:
   m_ObjectHideFlags: 0

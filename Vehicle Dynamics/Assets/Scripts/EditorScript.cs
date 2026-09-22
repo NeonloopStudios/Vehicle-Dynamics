@@ -510,7 +510,7 @@ public class EditorScript : MonoBehaviour
         newData.shellName = (renderShell.value > 0) ? car.shells[renderShell.value-1].shellName : "";
         if(!newData.is_EV){
             newData.engineGain = data.engineGain;
-            if(newData.engineGain == null || newData.engineGain.Length == 0) newData.engineGain = new Vector4[4];
+            if(newData.engineGain == null || newData.engineGain.Length == 0) newData.engineGain = new Vector4[5];
         }
         int layer = Mathf.Clamp(engSoundLayer.value, 0, engSoundLayer.options.Count-2);
         float.TryParse(engVol[0].text, out float volX);

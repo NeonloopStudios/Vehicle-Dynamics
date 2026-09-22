@@ -30,9 +30,10 @@ public class ShellHandler : MonoBehaviour
         }
     }
 
-    public void ScaleShell(Vector3 scale, Vector3 pos, Vector3 rot)
+    public void ScaleShell(Vector3 scale, Vector3 pos = new Vector3(), Vector3 rot = new Vector3(), bool justScale = false)
     {
         transform.localScale = scale;
+        if(justScale) return;
         transform.localPosition = pos;
         transform.localEulerAngles = rot;
     }

@@ -1,0 +1,11 @@
+Model Information:
+* title:	Monte Carlo Rally
+* source:	https://sketchfab.com/3d-models/monte-carlo-rally-d3216ce37a3644079741d8d723d7167a
+* author:	Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Monte Carlo Rally" (https://sketchfab.com/3d-models/monte-carlo-rally-d3216ce37a3644079741d8d723d7167a) by Dave Love SketchFab (https://sketchfab.com/Tyler_Dave) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

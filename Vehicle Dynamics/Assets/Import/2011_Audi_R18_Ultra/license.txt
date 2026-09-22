@@ -1,0 +1,11 @@
+Model Information:
+* title:	2011 Audi R18 Ultra
+* source:	https://sketchfab.com/3d-models/2011-audi-r18-ultra-d217fc83b3ab42d582dd5ddc42eb50fa
+* author:	Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "2011 Audi R18 Ultra" (https://sketchfab.com/3d-models/2011-audi-r18-ultra-d217fc83b3ab42d582dd5ddc42eb50fa) by Dave Love SketchFab (https://sketchfab.com/Tyler_Dave) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
