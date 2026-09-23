@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using UnityEngine;
 using UnityEngine.PlayerLoop;
 using UnityEngine.UI;
@@ -124,7 +125,6 @@ public class EditorScript : MonoBehaviour
         blockPanel.SetActive(false);
         saveMenu.SetActive(false);
         loadMenu.SetActive(false);
-        ChangeDescription("");
 
         //Shell
         renderShell.ClearOptions();
@@ -142,6 +142,7 @@ public class EditorScript : MonoBehaviour
         revertData[0] = data;
         ToEditor(data);
         UpdateVehicle(data);
+        ChangeDescription("shellName");
     }
 
     void Update()
@@ -384,16 +385,7 @@ public class EditorScript : MonoBehaviour
         if(newData.aeroBalance_f!=null && newData.aeroBalance_f!="") aeroBalance[1].text = Round((1 - ab).ToString("F2"), 1, modifier: 100);
         aero_sensitivity[0].text = newData.aero_sensitivity[0];
         aero_sensitivity[1].text = newData.aero_sensitivity[1];
-        int indx = -1;
-        int j = 0;
-        while(j<car.shells.Length && indx<0)
-        {
-            if (car.shells[j].shellName == newData.shellName)
-            {
-                indx = j+1;
-            }
-            j++;
-        }
+        int indx = car.FindShellByName(newData.shellName) + 1;
         renderShell.value = (indx >= 0) ? indx : 0;
         if (!newData.is_EV)
         {
@@ -704,194 +696,227 @@ public class EditorScript : MonoBehaviour
     public void ChangeDescription(string field)
     {
         string c = "";
+        int size = 8;
 
         if (field == "")
         {
             c = "";
         }
-        if (field == "wheelbase")
+        else if (field == "wheelbase")
         {
             c = "The distance between front and rear wheels. A longer wheelbase makes high-speed driving more stable, while a shorter one turns tighter and faster.";
         }
-        if (field == "trackwidth")
+        else if (field == "trackwidth")
         {
             c = "The width between the left and right wheels. A wider track reduces side-to-side weight shift, providing higher cornering stability and grip.";
         }
-        if (field == "height")
+        else if (field == "height")
         {
             c = "The height of the vehicle body. This sets the frontal profile for air resistance and can influence the height of the car's center of mass.";
         }
-        if (field == "sprungMass")
+        else if (field == "sprungMass")
         {
             c = "The weight supported by the suspension. Heavier sprung mass causes more body lean and longer braking distances, requiring stiffer springs to control.";
         }
-        if (field == "COG")
+        else if (field == "COG")
         {
             c = "The 3D Center of Gravity offset from mid-wheelbase, mid-trackwidth, and the ground. Lower vertical COG cuts down on body roll and pitch, while shifting it front or rear changes handling balance.";
         }
-        if (field == "maxSteerAngle")
+        else if (field == "maxSteerAngle")
         {
             c = "The maximum angle the front wheels can turn. Higher values allow tighter turning radii at low speeds, but less precision at high speed.";
         }
-        if (field == "steerMaxNerf")
+        else if (field == "steerMaxNerf")
         {
             c = "Limits the max steering angle at higher speeds, allowing for improved input precision. This prevents front tires from scrubbing too hard and stops sudden high-speed spinouts.";
         }
-        if (field == "shellName")
-        {
-            c = "The name of the body model linked to this car. It has no influence on vehicle dynamics, but serves as a visual refference.";
-        }
-        if (field == "tireDiam")
+        else if (field == "tireDiam")
         {
             c = "The diameter of the tires. Bigger tires change overall gearing, cushion bumps better, and slightly increase top speed.";
         }
-        if (field == "tire_k")
+        else if (field == "tire_k")
         {
             c = "The vertical stiffness of the tire rubber. Stiffer tires give sharp steering response, while softer tires absorb track bumps better.";
         }
-        if (field == "tire_damp")
+        else if (field == "tire_damp")
         {
             c = "How quickly the tire rubber stops bouncing. Damping prevents the wheels from oscillating and hopping over quick bumps.";
         }
-        if (field == "rolling_resistance")
+        else if (field == "rolling_resistance")
         {
             c = "The continuous drag force from tire rubber flexing on the track surface. Higher values reduce coasting distance and top speed.";
         }
-        if (field == "track_tire")
+        else if (field == "track_tire")
         {
             c = "How sticky the tire rubber is. Consumer cars sit between 0.0 and 0.1, while race tires have higher values, boosting overall cornering and braking grip.";
         }
-        if (field == "base_tire_groove")
+        else if (field == "base_tire_groove")
         {
             c = "Tread depth ratio. It determines how well tires channel water in wet conditions versus how much dry rubber touches the track. Increasing this boosts wet, gravel, or snow grip, but decreases dry grip";
         }
-        if (field == "clearance")
+        else if (field == "clearance")
         {
             c = "The distance between the car floor and the track surface. Lower clearance can lower the center of gravity but risks scraping over curbs.";
         }
-        if (field == "ackermann_percent")
+        else if (field == "ackermann_percent")
         {
             c = "Angles the inner front wheel more than the outer wheel during turns. Higher values improve low-speed turning efficiency. Formula cars use negative Ackermann to employ scrubbing for grip.";
         }
-        if (field == "wheelMass")
+        else if (field == "wheelMass")
         {
             c = "The weight of a single wheel assembly. Lighter wheels react faster to bumps and accelerate quicker due to lower rotational inertia.";
         }
-        if (field == "fq")
+        else if (field == "fq")
         {
             c = "Front and rear suspension bounce stiffness in Hertz. Higher values suit flat race tracks, while lower values offer better bump absorption.";
         }
-        if (field == "rollGradient")
+        else if (field == "rollGradient")
         {
             c = "How many degrees the body leans per G-force of cornering. Lower numbers mean stiffer anti-roll setups and faster turn-in response.";
         }
-        if (field == "extra_ARB")
+        else if (field == "extra_ARB")
         {
             c = "Front and rear anti-roll bar stiffness offset. A front bar that is stiffer than the rear generates understeer; the opposite is true for oversteer.";
         }
-        if (field == "antiDive")
+        else if (field == "antiDive")
         {
             c = "Front suspension geometry that resists nose-dipping under hard braking. Keeps the car level for better braking stability.";
         }
-        if (field == "antiLift")
+        else if (field == "antiLift")
         {
             c = "Rear suspension geometry that prevents the back end from lifting up during heavy braking or squating under hard acceleration.";
         }
-        if (field == "ratioDamp_c")
+        else if (field == "ratioDamp_c")
         {
             c = "Shock absorber compression stiffness. Controls how fast the suspension compresses when hitting bumps or loading weight into corners.";
         }
-        if (field == "ratioDamp_r")
+        else if (field == "ratioDamp_r")
         {
             c = "Shock absorber rebound stiffness. Controls how quickly springs push back out after compressing, preventing the body from bouncing.";
         }
-        if (field == "peakPower")
+        else if (field == "peakPower")
         {
             c = "Total electric motor power. Dictates motor acceleration and top-end pull.";
             if(!data.is_EV) c = "Peak engine horsepower. Higher numbers give faster overall acceleration and higher top speeds when kept in the powerband.";
         }
-        if (field == "high_rpm")
+        else if (field == "high_rpm")
         {
             c = "The maximum RPM that the motor can reach. The final drive must be adjusted to make sure the car reaches the desired top speed.";
             if(!data.is_EV) c = "The engine RPM limit. Driving past this triggers rev limiters and forces gear shifts to protect the engine.";
         }
-        if (field == "idle_rpm")
+        else if (field == "idle_rpm")
         {
             c = "Engine speed when sitting at a stop with no gas applied. Keeps the motor running and provides initial launch torque.";
         }
-        if (field == "engine_inertia")
+        else if (field == "engine_inertia")
         {
             c = "How heavy the engine flywheel feels. Lower inertia lets engine RPM rev up and down fast, making shifts snappier.";
         }
-        if (field == "engine_friction")
+        else if (field == "engine_friction")
         {
             c = "Internal drag inside the engine. Higher values slow down revs faster off-throttle and increase engine braking effect.";
         }
-        if (field == "finalDrive")
+        else if (field == "finalDrive")
         {
             c = "The main gear ratio scaling the entire gearbox. Higher numbers give punchier acceleration, while lower numbers increase top speed.";
         }
-        if (field == "reverseRatio")
+        else if (field == "reverseRatio")
         {
             c = "The gear ratio used for reverse. Determines backing-up speed and reverse throttle sensitivity.";
         }
-        if (field == "gearRatio")
+        else if (field == "gearRatio")
         {
             c = "List of forward gear ratios. Lower numerical ratios favour high top speeds; higher ratios deliver faster acceleration.";
         }
-        if (field == "drive")
+        else if (field == "drive")
         {
             c = "The traction type strongly influences power delivery, traction, cornering balance, and the required driving style.";
         }
-        if (field == "lockDifferential")
+        else if (field == "lockDifferential")
         {
             c = "Locks left and right wheels together, helping the rear wheels break traction for drifting.";
         }
-        if (field == "brakeTarget")
+        else if (field == "brakeTarget")
         {
             c = "Max braking power in G-forces. Controls maximum stopping power delivered by the breaks. This must be adjusted to ensure that the tires don't lock up instantly.";
         }
-        if (field == "brakeBias")
+        else if (field == "brakeBias")
         {
             c = "Braking balance percentage sent to the front. More front bias adds stability; more rear bias lets the car rotate into turns.";
         }
-        if (field == "cd")
+        else if (field == "cd")
         {
             c = "Aerodynamic drag coefficient. Higher drag slows the car down significantly at high speeds and reduces overall top speed.";
         }
-        if (field == "ratio_LD")
+        else if (field == "ratio_LD")
         {
             c = "Lift to drag ratio. More negative values give stronger cornering grip at speed without adding too much top-speed drag. A positive value indicates that the car produce lift at speed, making it unstable.";
         }
-        if (field == "frontalAreaOverride")
+        else if (field == "frontalAreaOverride")
         {
             c = "Overrides default vehicle size measurements for air resistance math. Directly increases or decreases overall drag forces. Leave ''0'' for default calculations.";
         }
-        if (field == "aeroBalance_f")
+        else if (field == "aeroBalance_f")
         {
             c = "Percentage of downforce pushing on front wheels. Higher front balance reduces high-speed understeer but can make the rear loose.";
         }
-        if (field == "aero_sensitivity")
+        else if (field == "aero_sensitivity")
         {
             c = "Changes aero forces based on pitch and ride height. Simulates ground-effect downforce loss when the car leans or rides too high.";
         }
-        if (field == "vol_base")
+        else if (field == "vol_base")
         {
             c = "The baseline of the audio volume for this sound.";
         }
-        if (field == "vol_gain")
+        else if (field == "vol_gain")
         {
             c = "The increase in volume of this sound with increasing speed.";
         }
-        if (field == "pitch_base")
+        else if (field == "pitch_base")
         {
             c = "The baseline of the audio pitch for this sound.";
         }
-        if (field == "pitch_gain")
+        else if (field == "pitch_gain")
         {
             c = "The increase in pitch of this sound with increasing speed.";
         }
+        else if(field == "shellName")
+        {
+            c = "The name of the body model linked to this car, having no influence on vehicle dynamics. \n";
+            size = 6;
+            if (data.shellName == "")
+            {
+                c += GetFirstNLines(car.base_wheels_license, 8);
+            }
+            else
+            {
+                int index = car.FindShellByName(data.shellName);
+                c += GetFirstNLines(car.shells[index].license, car.shells[index].license_lines);
+            }
+        }
 
         description.text = c;
+        description.fontSize = size;
+    }
+
+    public string GetFirstNLines(TextAsset asset, int lineCount)
+    {
+        if (asset == null || lineCount <= 0) return string.Empty;
+
+        StringBuilder sb = new StringBuilder();
+
+        using (StringReader reader = new StringReader(asset.text))
+        {
+            string line;
+            int count = 0;
+
+            while ((line = reader.ReadLine()) != null && count < lineCount)
+            {
+                sb.AppendLine(line);
+                count++;
+            }
+        }
+
+        return sb.ToString();
     }
 }

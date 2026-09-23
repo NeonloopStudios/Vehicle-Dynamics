@@ -10,4 +10,6 @@ public class CarShell
     public Vector3 localRot;
     public float tireVertOffset;
     public GameObject shell;
+    public TextAsset license;
+    public int license_lines;
 }

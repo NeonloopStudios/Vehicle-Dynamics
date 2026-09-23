@@ -40,6 +40,7 @@ public class VehicleDynamics : MonoBehaviour
     //Coordinates (and their 0 point): Z is forward (mid wheelbase), X is right (centerline), Y is up (road surface, when static loaded)
 
     [Header("Universal")]
+    public bool debug_mode;
     public float g; //gravitational acceleration
     public float ToKph; //from m/s to km/h
     public float ToKw; //from hp to kW
@@ -163,6 +164,7 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject upPanelObj;
     public ParticleSystem[] tireFumes;
     public Transform[] base_wheels = new Transform[4];
+    public TextAsset base_wheels_license;
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -365,7 +367,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void OnValidate()
     {
-        //VehicleSetUp();
+        if(debug_mode) VehicleSetUp();
     }
 
     void FixedUpdate()
@@ -583,7 +585,7 @@ public class VehicleDynamics : MonoBehaviour
 
         //Set privates
         gear = gearRatio.Length - 1;
-        if(localVel.magnitude < 5){
+        if(localVel.magnitude < 5 || is_EV){
             engineOn = false;
             gear = 0;
         }
@@ -1706,6 +1708,10 @@ public class VehicleDynamics : MonoBehaviour
                 gearRatio[i] = (data.gearRatio[i] != null && i < data.gearRatio.Length) ? float.Parse(data.gearRatio[i]) : 0;
             }
         }
+        else
+        {
+            gearRatio = new float[0];
+        }
         drive = data.drive;
         lockDifferential = data.lockDifferential;
         brakeTarget_g = float.Parse(data.brakeTarget_g);
@@ -1849,20 +1855,9 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Find shell by name
-        int i = -1;
-        int j = 0;
-        bool found = false;
-        while(j<shells.Length && !found)
-        {
-            if (shells[j].shellName == shellName)
-            {
-                i = j;
-                found = true;
-            }
-            j++;
-        }
-        if(i>=0){
-            shellNr = i;
+        int nr = FindShellByName(shellName);
+        if(nr>=0){
+            shellNr = nr;
         }
         else
         {
@@ -1876,7 +1871,9 @@ public class VehicleDynamics : MonoBehaviour
         //Scale shell
         var sh = currentShell.GetComponent<ShellHandler>();
         Vector3 cubeScale = shells[shellNr].cubeScale;
-        Vector3 scale = new Vector3(cubeScale.x * trackwidth, cubeScale.y * (height - clearance), cubeScale.z * wheelbase);
+        float x = (shells[shellNr].localRot.y == 180 || shells[shellNr].localRot.y == 0) ? trackwidth : wheelbase;
+        float z = (shells[shellNr].localRot.y == 180 || shells[shellNr].localRot.y == 0) ? wheelbase : trackwidth;
+        Vector3 scale = new Vector3(cubeScale.x * x, cubeScale.y * (height - clearance), cubeScale.z * z);
 
         //Position shell
         Vector3 pos = new Vector3(shells[shellNr].localPos.x * trackwidth, shells[shellNr].localPos.y * height + clearance, shells[shellNr].localPos.z * wheelbase);
@@ -1892,6 +1889,22 @@ public class VehicleDynamics : MonoBehaviour
             raShow.SetActive(false);
             cogShow.SetActive(false);
         }
+    }
+
+    public int FindShellByName(string name)
+    {
+        int i = -1;
+        int j = 0;
+        while(j<shells.Length && i<0)
+        {
+            if (shells[j].shellName == name)
+            {
+                i = j;
+            }
+            j++;
+        }
+
+        return i;
     }
 
     void Autoshifter()
@@ -2192,9 +2205,8 @@ public class VehicleDynamics : MonoBehaviour
         thisLap = -1;
 
         //Change Track
-        if(circuit_obj != null) circuit_obj.SetActive(false);
-        circuit_obj = circuits[circuit_nr].obj;
-        circuit_obj.SetActive(true);
+        if(circuit_obj != null) Object.Destroy(circuit_obj);
+        circuit_obj = Object.Instantiate(circuits[circuit_nr].obj);
 
         //Move vehicle to spawnpoint
         rb.linearVelocity = Vector3.zero;

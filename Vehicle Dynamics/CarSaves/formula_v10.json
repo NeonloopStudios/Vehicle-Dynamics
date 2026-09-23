@@ -54,15 +54,15 @@
         "1.65",
         "1.38",
         "1.18",
-        "1.06",
-        "0.96"
+        "1.10",
+        "1.03"
     ],
     "drive": 1,
     "lockDifferential": false,
     "brakeTarget_g": "3.70",
     "brakeBias_f": "0.70",
-    "cd": "0.95",
-    "ratio_LD": "-4.55",
+    "cd": "0.85",
+    "ratio_LD": "-4.65",
     "frontalAreaOverride": "0.00",
     "aeroBalance_f": "0.30",
     "aero_sensitivity": [

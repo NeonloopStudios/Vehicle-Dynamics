@@ -14,7 +14,7 @@
     "steerSpeed": "38.00",
     "steerSpeedNerf": "1.00",
     "steerMaxNerf": "3.30",
-    "shellName": "toyota_yaris",
+    "shellName": "",
     "tireDiam": "0.58",
     "tire_k": "190000.00",
     "tire_damp": "40.00",
@@ -22,7 +22,7 @@
     "track_tire": "0.00",
     "base_tire_groove": "0.20",
     "clearance": "0.15",
-    "ackermann_percent": "0.6",
+    "ackermann_percent": "0.55",
     "wheelMass": "16.50",
     "fq": [
         "1.50",
@@ -61,7 +61,7 @@
     "brakeBias_f": "0.62",
     "cd": "0.10",
     "ratio_LD": "0.043",
-    "frontalAreaOverride": "0.00",
+    "frontalAreaOverride": "0",
     "aeroBalance_f": "0.45",
     "aero_sensitivity": [
         "25.00",
