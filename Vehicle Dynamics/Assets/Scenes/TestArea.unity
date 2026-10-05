@@ -2858,6 +2858,10 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5654837818332609343, guid: cc07ee280ab05d149817a2b3eb6f23cb, type: 3}
+      propertyPath: shift_speed
+      value: 0.5
+      objectReference: {fileID: 0}
     - target: {fileID: 8569770955619928457, guid: cc07ee280ab05d149817a2b3eb6f23cb, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0

@@ -34,7 +34,7 @@ public class ShellHandler : MonoBehaviour
     {
         transform.localScale = scale;
         if(justScale) return;
-        transform.localPosition = pos;
+        if(float.IsFinite(pos.magnitude)) transform.localPosition = pos;
         transform.localEulerAngles = rot;
     }
 
@@ -67,7 +67,7 @@ public class ShellHandler : MonoBehaviour
             if(vert == "-z") newPos.z *= -1;
         }
 
-        wheels[i].localPosition = newPos;
+        if(float.IsFinite(newPos.magnitude)) wheels[i].localPosition = newPos;
     }
 
     void ResizeCameraPos(int index, string car)

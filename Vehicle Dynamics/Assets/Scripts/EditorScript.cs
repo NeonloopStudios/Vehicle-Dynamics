@@ -164,11 +164,11 @@ public class EditorScript : MonoBehaviour
     void ScaleCamera(CarData data)
     {
         //Radius
-        float now_scale = Mathf.Sqrt(Mathf.Pow(float.Parse(data.wheelbase)/2, 2) + Mathf.Pow(float.Parse(data.trackwidth)/2, 2));
+        float now_scale = Mathf.Sqrt(Mathf.Pow(float.Parse(data.wheelbase, CultureInfo.InvariantCulture)/2, 2) + Mathf.Pow(float.Parse(data.trackwidth, CultureInfo.InvariantCulture)/2, 2));
         float scaling = now_scale / 1.5838f;
 
         //Height
-        float height_scale = float.Parse(data.height) / 1.19f;
+        float height_scale = float.Parse(data.height, CultureInfo.InvariantCulture) / 1.19f;
         height_scale = 1;
 
         //Apply scaling
@@ -306,7 +306,7 @@ public class EditorScript : MonoBehaviour
             fq[i].text = newData.fq[i];
             string add1 = "";
             float ext_arb;
-            float.TryParse(newData.extra_ARB[i], out ext_arb);
+            float.TryParse(newData.extra_ARB[i], NumberStyles.Float, CultureInfo.InvariantCulture, out ext_arb);
             if(newData.extra_ARB[i] != null && newData.extra_ARB[i] != "") add1 = (ext_arb > 0) ? "+" : "";
             extra_ARB[i].text = add1 + Round(newData.extra_ARB[i], 1, modifier: 100);
 
@@ -335,12 +335,12 @@ public class EditorScript : MonoBehaviour
         float pow;
         if(newData.is_EV && newData.kw_power!=null && newData.kw_power != "")
         {
-            float.TryParse(newData.kw_power, out pow);
+            float.TryParse(newData.kw_power, NumberStyles.Float, CultureInfo.InvariantCulture, out pow);
             eq = (pow / car.ToKw).ToString("F1") + " hp";
         }
         else if(!newData.is_EV && newData.horsepower!=null && newData.horsepower != "")
         {
-            float.TryParse(newData.horsepower, out pow);
+            float.TryParse(newData.horsepower, NumberStyles.Float, CultureInfo.InvariantCulture, out pow);
             eq = (pow * car.ToKw).ToString("F1") + " kW";
         }
         powerEq.text = "Equivalent to " + eq;
@@ -372,7 +372,7 @@ public class EditorScript : MonoBehaviour
         brakeTarget.text = newData.brakeTarget_g;
         brakeBias[0].text = Round(newData.brakeBias_f, 1, modifier: 100);
         float bb;
-        float.TryParse(newData.brakeBias_f, out bb);
+        float.TryParse(newData.brakeBias_f, NumberStyles.Float, CultureInfo.InvariantCulture, out bb);
         if(newData.brakeBias_f!=null && newData.brakeBias_f!="") brakeBias[1].text = Round((1 - bb).ToString("F2"), 1, modifier: 100);
         
         //Aero & SFX
@@ -381,7 +381,7 @@ public class EditorScript : MonoBehaviour
         frontalAreaOverride.text = newData.frontalAreaOverride;
         aeroBalance[0].text = Round(newData.aeroBalance_f, 1, modifier: 100);
         float ab;
-        float.TryParse(newData.aeroBalance_f, out ab);
+        float.TryParse(newData.aeroBalance_f, NumberStyles.Float, CultureInfo.InvariantCulture, out ab);
         if(newData.aeroBalance_f!=null && newData.aeroBalance_f!="") aeroBalance[1].text = Round((1 - ab).ToString("F2"), 1, modifier: 100);
         aero_sensitivity[0].text = newData.aero_sensitivity[0];
         aero_sensitivity[1].text = newData.aero_sensitivity[1];
@@ -417,14 +417,14 @@ public class EditorScript : MonoBehaviour
         //Chassis & Mass
         newData.wheelbase = Round(wheelbase.text, dig, 0.1f, 10f);
         float past_clear;
-        float.TryParse(revertData[0].clearance, out past_clear);
+        float.TryParse(revertData[0].clearance, NumberStyles.Float, CultureInfo.InvariantCulture, out past_clear);
         newData.trackwidth = Round(trackwidth.text, dig, 0.1f, 10f + past_clear);
         newData.height = Round(height.text, dig, 0.1f, 10f);
         newData.sprungMass = Round(sprungMass.text, 2);
         float tw, h, wb;
-        float.TryParse(newData.trackwidth, out tw);
-        float.TryParse(newData.height, out h);
-        float.TryParse(newData.wheelbase, out wb);
+        float.TryParse(newData.trackwidth, NumberStyles.Float, CultureInfo.InvariantCulture, out tw);
+        float.TryParse(newData.height, NumberStyles.Float, CultureInfo.InvariantCulture, out h);
+        float.TryParse(newData.wheelbase, NumberStyles.Float, CultureInfo.InvariantCulture, out wb);
         newData.COG[0] = Round(COGx.text, dig, -tw/2, tw/2);
         newData.COG[1] = Round(COGy.text, dig, 0f, h);
         newData.COG[2] = Round(COGz.text, dig, -wb/2, wb/2);
@@ -443,12 +443,12 @@ public class EditorScript : MonoBehaviour
         if(newData!=null && newData.clearance!="" && revertData[0]!=null && revertData[0].clearance != "")
         {
             float clear;
-            float.TryParse(newData.clearance, out clear);
+            float.TryParse(newData.clearance, NumberStyles.Float, CultureInfo.InvariantCulture, out clear);
             float add = clear - past_clear;
             newData.height = (h + add).ToString("F2");
         }
         float mass;
-        float.TryParse(newData.sprungMass, out mass);
+        float.TryParse(newData.sprungMass, NumberStyles.Float, CultureInfo.InvariantCulture, out mass);
         newData.wheelMass = Round(wheelMass.text, dig, mass / 70, 0.25f * mass);
         newData.rollGradient = Round(rollGradient.text, dig);
         for(int i=0; i<2; i++)
@@ -505,15 +505,15 @@ public class EditorScript : MonoBehaviour
             if(newData.engineGain == null || newData.engineGain.Length == 0) newData.engineGain = new Vector4[5];
         }
         int layer = Mathf.Clamp(engSoundLayer.value, 0, engSoundLayer.options.Count-2);
-        float.TryParse(engVol[0].text, out float volX);
-        float.TryParse(engVol[1].text, out float volY);
-        float.TryParse(engPitch[0].text, out float pitchZ);
-        float.TryParse(engPitch[1].text, out float pitchW);
+        float.TryParse(engVol[0].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float volX);
+        float.TryParse(engVol[1].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float volY);
+        float.TryParse(engPitch[0].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float pitchZ);
+        float.TryParse(engPitch[1].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float pitchW);
         if(!newData.is_EV && engSoundLayer.value < engSoundLayer.options.Count-1) newData.engineGain[layer] = new Vector4(volX, volY, pitchZ, pitchW);
-        float.TryParse(gearVol[0].text, out float gearVolX);
-        float.TryParse(gearVol[1].text, out float gearVolY);
-        float.TryParse(gearPitch[0].text, out float gearPitchZ);
-        float.TryParse(gearPitch[1].text, out float gearPitchW);
+        float.TryParse(gearVol[0].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float gearVolX);
+        float.TryParse(gearVol[1].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float gearVolY);
+        float.TryParse(gearPitch[0].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float gearPitchZ);
+        float.TryParse(gearPitch[1].text, NumberStyles.Float, CultureInfo.InvariantCulture, out float gearPitchW);
         newData.gearGain = new Vector4(gearVolX, gearVolY, gearPitchZ, gearPitchW);
         return newData;
     }
