@@ -304,15 +304,11 @@ public class EditorScript : MonoBehaviour
         for(int i=0; i<2; i++)
         {
             fq[i].text = newData.fq[i];
-            string add1 = "";
+            string add = "";
             float ext_arb;
             float.TryParse(newData.extra_ARB[i], NumberStyles.Float, CultureInfo.InvariantCulture, out ext_arb);
-            if(newData.extra_ARB[i] != null && newData.extra_ARB[i] != "") add1 = (ext_arb > 0) ? "+" : "";
-            extra_ARB[i].text = add1 + Round(newData.extra_ARB[i], 1, modifier: 100);
-
-            string add2 = (i<1) ? "F:   " : "R:   ";
-            wheelRate[i].text = add2 + (car.wheelRate[i] / 1000).ToString("F2");
-            ARB_k[i].text = add2 + (car.ARB_k[i] / ((1 + car.extra_ARB[i]) * 1000)).ToString("F2");
+            if(newData.extra_ARB[i] != null && newData.extra_ARB[i] != "") add = (ext_arb > 0) ? "+" : "";
+            extra_ARB[i].text = add + Round(newData.extra_ARB[i], 1, modifier: 100);
         }
         antiDive.text = Round(newData.antiDive, 1, modifier: 100);
         antiLift.text = Round(newData.antiLift, 1, modifier: 100);
@@ -401,6 +397,18 @@ public class EditorScript : MonoBehaviour
         gearVol[1].text = newData.gearGain.y.ToString("F3");
         gearPitch[0].text = newData.gearGain.z.ToString("F3");
         gearPitch[1].text = newData.gearGain.w.ToString("F3");
+
+        Debug.Log(newData.gearGain);
+        UpdateEditorInfo();
+    }
+
+    public void UpdateEditorInfo() //for non-sizing auxiliary variables such as the wheel rate
+    {
+        for(int i=0; i<2; i++){
+            string add = (i<1) ? "F:   " : "R:   ";
+            wheelRate[i].text = add + (car.wheelRate[i] / 1000).ToString("F2");
+            ARB_k[i].text = add + (car.ARB_k[i] / ((1 + car.extra_ARB[i]) * 1000)).ToString("F2");
+        }
     }
 
     //Collect car data from editor

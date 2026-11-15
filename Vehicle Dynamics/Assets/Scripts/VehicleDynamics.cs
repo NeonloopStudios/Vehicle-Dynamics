@@ -619,11 +619,11 @@ public class VehicleDynamics : MonoBehaviour
         {
             transform.position = new Vector3(0, 0.2f * COG.y, 0);
             transform.rotation = Quaternion.Euler(0, 0, 0);
-            GameObject.Find("Editor Canvas").GetComponent<EditorScript>().ToEditor(savedData);
+            GameObject.Find("Editor Canvas").GetComponent<EditorScript>().UpdateEditorInfo();
 
-            CarData temp = savedData;
-            temp.loaderIgnore = true;
-            FileHandler.SaveCar(temp, "temp_car");
+            CarData tempData = savedData;
+            tempData.loaderIgnore = true;
+            FileHandler.SaveCar(tempData, "temp_car");
         }
         physicsUpdate = true;
     }
@@ -1540,10 +1540,11 @@ public class VehicleDynamics : MonoBehaviour
     }
 
     //Saving car
-    public void ToCarData()
+    public void ToCarData(bool loaderIgnore = false, string file_name = null)
     {   
         CarData data = new CarData();
         data.carName = carName;
+        data.loaderIgnore = loaderIgnore;
         int dig = 2;
 
         //Chassis & Mass
@@ -1631,9 +1632,9 @@ public class VehicleDynamics : MonoBehaviour
         {
             data.engineGain[i] = engineGain[i];
         }
-        data.gearGain= gearGain;
+        data.gearGain = gearGain;
 
-        FileHandler.SaveCar(data);
+        FileHandler.SaveCar(data, file_name);
     }
 
     //Loading car
@@ -1741,7 +1742,7 @@ public class VehicleDynamics : MonoBehaviour
         {
             engineGain = new Vector4[1];
         }
-        gearGain = (data.gearGain!=null) ? data.gearGain : Vector4.zero;
+        gearGain = (data.gearGain!=null) ? data.gearGain : new Vector4(0.69f, 0.67f, 0.69f, 0.67f);
 
         VehicleSetUp();
     }
