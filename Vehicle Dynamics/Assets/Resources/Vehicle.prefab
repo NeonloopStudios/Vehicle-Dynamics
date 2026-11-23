@@ -2053,6 +2053,9 @@ MonoBehaviour:
   base_tire_groove: 0
   extra_tire_groove: 0
   nrOfTireRays: 10
+  tireRayCount: {x: 4, y: 4}
+  tireRaySpread: 35
+  tireWidthFrac: 0.35
   clearance: 0.1
   ackermann_percent: 0.3
   wheelMass: 22

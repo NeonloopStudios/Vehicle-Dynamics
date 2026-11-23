@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine.SceneManagement;
 using System.Runtime.Serialization.Formatters;
+using System;
 
 [System.Serializable]
 public class Surface
@@ -82,6 +83,9 @@ public class VehicleDynamics : MonoBehaviour
     [Range(0,1)] public float base_tire_groove;
     [Range(-1,1)] public float extra_tire_groove;
     public float nrOfTireRays;
+    public Vector2 tireRayCount; //x is lines in trackwidth direction; y is rays per line
+    public float tireRaySpread; //max spread of lines in deg
+    public float tireWidthFrac; //width of the tire model as a fraction of the tire radius
     
     [Header("Suspension")]
     public float clearance; //at static loaded conditions, in m
@@ -735,37 +739,44 @@ public class VehicleDynamics : MonoBehaviour
 
         DrawWheels(i, origin);
 
-        for(int j=0; j<=nrOfTireRays; j++)
+        for(int j=0; j<tireRayCount.x; j++)
         {
-            float angle = Mathf.PI * j / nrOfTireRays; //in rad
-            Vector3 direction = -transform.up * Mathf.Sin(angle) + tireFwd[i] * Mathf.Cos(angle);
-            direction = direction.normalized;
+            float angle = 0.5f*MathF.PI + tireRaySpread * Mathf.Deg2Rad * (j - (tireRayCount.x-1)/2) / (tireRayCount.x-1); //in rad
+            Vector3 direction = (-transform.up * Mathf.Sin(angle) + tireFwd[i] * Mathf.Cos(angle)).normalized;
 
             Color col = (gripScaling[i] > 1) ? Color.yellow : Color.green;
             if(contactForce[i].y < 0.05f * sprungMass) col = Color.white;
-
-            RaycastHit hit;
-            if (Physics.Raycast(origin, direction, out hit, tireDiam/2) && hit.transform != this.transform && hit.transform.gameObject.layer != 6)
-            {   
-                Debug.DrawRay(origin, direction * tireDiam/2, Color.red);
-                Debug.DrawRay(origin, direction * hit.distance, col);
-
-                //Radial Force
-                float dx = tireDiam/2 - hit.distance;
-                float k = (nrOfTireRays > 3) ? tire_k / (nrOfTireRays/3) : tire_k;
-                float f_temp = Mathf.Max(0f, k * dx - tireVel[i] * tire_damp);
-                Vector2 f = new Vector2(f_temp, f_temp); //x is longitudinal component and y is vertical component
-
-                float ang = 90 * Mathf.Deg2Rad - angle; //angle between ray and vertical; positive if in front of vertical ray, negative if behind
-                
-                f = new Vector2(f.x * Mathf.Sin(Mathf.Abs(ang)), f.y * Mathf.Cos(Mathf.Abs(ang)));
-                if(ang > 0) f = new Vector2(-f.x, f.y);
-
-                force += new Vector3(0f, f.y, 0f);
-            }
-            else
+            
+            for(int m=0; m<tireRayCount.y; m++)
             {
-                Debug.DrawRay(origin, direction * tireDiam/2, col);
+                //float origin_offset = (-(tireRayCount.y-1)/2 + m / (tireRayCount.y-1)) * (2/(tireRayCount.y-1)) * tireWidthFrac * tireDiam/2;
+                float origin_offset = (1 - (2*m / (tireRayCount.y-1))) * tireWidthFrac * tireDiam/2;
+                Vector3 rayLocalOrigin = new Vector3(localOrigin.x + origin_offset, localOrigin.y, localOrigin.z);
+                Vector3 rayOrigin = transform.TransformPoint(rayLocalOrigin);
+
+                RaycastHit hit;
+                if (Physics.Raycast(rayOrigin, direction, out hit, tireDiam/2) && hit.transform != this.transform && hit.transform.gameObject.layer != 6)
+                {   
+                    Debug.DrawRay(rayOrigin, direction * tireDiam/2, Color.red);
+                    Debug.DrawRay(rayOrigin, direction * hit.distance, col);
+
+                    //Radial Force
+                    float dx = tireDiam/2 - hit.distance;
+                    float k = tire_k * tireRaySpread / (tireRayCount.y * tireRayCount.x * 20);
+                    float f_temp = Mathf.Max(0f, k * dx - tireVel[i] * tire_damp);
+                    Vector2 f = new Vector2(f_temp, f_temp); //x is longitudinal component and y is vertical component
+
+                    float ang = 90 * Mathf.Deg2Rad - angle; //angle between ray and vertical; positive if in front of vertical ray, negative if behind
+                
+                    f = new Vector2(f.x * Mathf.Sin(Mathf.Abs(ang)), f.y * Mathf.Cos(Mathf.Abs(ang)));
+                    if(ang > 0) f = new Vector2(-f.x, f.y);
+
+                    force += new Vector3(0f, f.y, 0f);
+                }
+                else
+                {
+                    Debug.DrawRay(rayOrigin, direction * tireDiam/2, col);
+                }
             }
         }
 
@@ -1867,7 +1878,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Instantiate
-        currentShell = Object.Instantiate(shells[shellNr].shell, Vector3.zero, Quaternion.identity, this.transform);
+        currentShell = UnityEngine.Object.Instantiate(shells[shellNr].shell, Vector3.zero, Quaternion.identity, this.transform);
         
         //Scale shell
         var sh = currentShell.GetComponent<ShellHandler>();
@@ -2206,8 +2217,8 @@ public class VehicleDynamics : MonoBehaviour
         thisLap = -1;
 
         //Change Track
-        if(circuit_obj != null) Object.Destroy(circuit_obj);
-        circuit_obj = Object.Instantiate(circuits[circuit_nr].obj);
+        if(circuit_obj != null) UnityEngine.Object.Destroy(circuit_obj);
+        circuit_obj = UnityEngine.Object.Instantiate(circuits[circuit_nr].obj);
 
         //Move vehicle to spawnpoint
         rb.linearVelocity = Vector3.zero;
