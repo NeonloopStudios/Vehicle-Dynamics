@@ -64794,10 +64794,6 @@ PrefabInstance:
       propertyPath: m_LocalScale.z
       value: 2.66
       objectReference: {fileID: 0}
-    - target: {fileID: 5354871649947955504, guid: cc07ee280ab05d149817a2b3eb6f23cb, type: 3}
-      propertyPath: m_Size.z
-      value: 3.1920002
-      objectReference: {fileID: 0}
     - target: {fileID: 5654837818332609343, guid: cc07ee280ab05d149817a2b3eb6f23cb, type: 3}
       propertyPath: carName
       value: hoonicorn

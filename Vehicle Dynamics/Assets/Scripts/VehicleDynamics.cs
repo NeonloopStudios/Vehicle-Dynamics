@@ -7,11 +7,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
-using UnityEngine.VFX;
 using System.Collections.Generic;
-using UnityEditor;
 using UnityEngine.SceneManagement;
-using System.Runtime.Serialization.Formatters;
 using System;
 
 [System.Serializable]
@@ -142,7 +139,7 @@ public class VehicleDynamics : MonoBehaviour
     public GameObject faShow;
     public GameObject raShow;
     public GameObject floor;
-    public PlayerInput playerInput;
+    public InputActionAsset playerInput;
     public GameObject cam;
     public GameObject[] tireSound;
     public AudioSource windSound;
@@ -228,7 +225,7 @@ public class VehicleDynamics : MonoBehaviour
     CamPos[] camPos;
     string circuit_name;
     int circuit_nr;
-    GameObject circuit_obj;
+    [HideInInspector] public GameObject circuit_obj;
     int circuit_change = 0;
     Vector3Int infoIndex; //x is tab; y is row; z is 0 when the panel is closed and 1 when open
     Vector2Int infoMax; //x is max number of tabs; y is max number of rows per tab (including tab)
@@ -265,22 +262,22 @@ public class VehicleDynamics : MonoBehaviour
     void Awake(){
         FileHandler.CreateDirectory();
 
-        W = playerInput.actions.FindAction("W");
-        S = playerInput.actions.FindAction("S");
-        A = playerInput.actions.FindAction("A");
-        D = playerInput.actions.FindAction("D");
-        Steer = playerInput.actions.FindAction("Steer");
-        Accel = playerInput.actions.FindAction("Accel");
-        Brake = playerInput.actions.FindAction("Brake");
-        Upshift = playerInput.actions.FindAction("Upshift");
-        Downshift = playerInput.actions.FindAction("Downshift");
-        Handbrake = playerInput.actions.FindAction("Handbrake");
-        PanelUp = playerInput.actions.FindAction("PanelUp");
-        OpenPanel = playerInput.actions.FindAction("OpenPanel");
-        NextCam = playerInput.actions.FindAction("NextCam");
-        PrevCam = playerInput.actions.FindAction("PrevCam");
-        Ignition = playerInput.actions.FindAction("Ignition");
-        Back = playerInput.actions.FindAction("Back");
+        W = playerInput.FindActionMap("Vehicle").FindAction("W");
+        S = playerInput.FindActionMap("Vehicle").FindAction("S");
+        A = playerInput.FindActionMap("Vehicle").FindAction("A");
+        D = playerInput.FindActionMap("Vehicle").FindAction("D");
+        Steer = playerInput.FindActionMap("Vehicle").FindAction("Steer");
+        Accel = playerInput.FindActionMap("Vehicle").FindAction("Accel");
+        Brake = playerInput.FindActionMap("Vehicle").FindAction("Brake");
+        Upshift = playerInput.FindActionMap("Vehicle").FindAction("Upshift");
+        Downshift = playerInput.FindActionMap("Vehicle").FindAction("Downshift");
+        Handbrake = playerInput.FindActionMap("Vehicle").FindAction("Handbrake");
+        PanelUp = playerInput.FindActionMap("Vehicle").FindAction("PanelUp");
+        OpenPanel = playerInput.FindActionMap("Vehicle").FindAction("OpenPanel");
+        NextCam = playerInput.FindActionMap("Vehicle").FindAction("NextCam");
+        PrevCam = playerInput.FindActionMap("Vehicle").FindAction("PrevCam");
+        Ignition = playerInput.FindActionMap("Vehicle").FindAction("Ignition");
+        Back = playerInput.FindActionMap("Vehicle").FindAction("Back");
     }
 
     void Start()
@@ -1959,7 +1956,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void UI_manager()
     {
-        basicText.text = "";
+        basicText.text = ((1-surfaceInterp.z)*100).ToString("F0") + "% " + surfaces[(int)surfaceInterp.x].name + "   |   " + (surfaceInterp.z*100).ToString("F0") + "% " + surfaces[(int)surfaceInterp.y].name;
 
         //Pane Central
         for(int i=0; i<tireImg.Length; i++)
@@ -2211,6 +2208,11 @@ public class VehicleDynamics : MonoBehaviour
         circuit_nr = index;
         circuit_name = circuits[index].name;
 
+        //Secure trackside camera, before continuing track change
+        this.GetComponent<TrackCamera>().SecureCam();
+    }
+
+    public void ContinueChangeTrack(){
         //Erase Time
         prevLap[1] = 0;
         prevLap[0] = 0;
@@ -2229,6 +2231,7 @@ public class VehicleDynamics : MonoBehaviour
         this.transform.parent = null;
 
         VehicleSetUp();
+        this.GetComponent<TrackCamera>().UnsecureCam();
     }
 
     Surface InterpolateSurface(Vector3 interp, float groove, bool canSwapInterp)
