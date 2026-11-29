@@ -353,17 +353,6 @@
                 },
                 {
                     "name": "",
-                    "id": "d2a2d090-ad0b-4510-9934-f826a90c8c72",
-                    "path": "<Keyboard>/y",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "PanelUp",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "f9f11138-33d8-476b-bb56-7f319ae72e2d",
                     "path": "<Keyboard>/upArrow",
                     "interactions": "",
@@ -453,7 +442,7 @@
                 {
                     "name": "",
                     "id": "f8621a78-13a4-42cf-a6c6-d12512bbb9ba",
-                    "path": "<Keyboard>/tab",
+                    "path": "<Keyboard>/y",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

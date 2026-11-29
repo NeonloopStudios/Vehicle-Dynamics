@@ -10,13 +10,25 @@ using UnityEngine.SceneManagement;
 using System.Runtime.Serialization.Formatters;
 using UnityEditor;
 
+[System.Serializable]
+public class Music
+{
+    public AudioClip audio;
+    public float volume;
+    public string title;
+    public string author;
+}
+
 public class EditorScript : MonoBehaviour
 {
-    [Header("Variables")]
-
+    public float note_time;
+    public float note_lerp;
+    
     [Header("Refferences")]
     public VehicleDynamics car;
     public Transform camAnchor;
+    public Slider volSlide;
+    public TMP_Text[] volText = new TMP_Text[2];
     public Slider zoomSlide;
     public Slider turnSlide;
     public GameObject[] tabButtons;
@@ -27,6 +39,10 @@ public class EditorScript : MonoBehaviour
     public GameObject loadMenu;
     public TMP_Dropdown selectLoad;
     public TMP_Text description;
+    public TMP_Text[] songText = new TMP_Text[2];
+    public RectTransform note;
+    public AudioSource musicPlayer;
+    public Music[] songs;
 
     [Header("Chassis & Mass")]
     public TMP_InputField carName;
@@ -60,7 +76,7 @@ public class EditorScript : MonoBehaviour
     public TMP_InputField ratioDamp_c;
     public TMP_InputField ratioDamp_r;
 
-    [Header("Troque")]
+    [Header("Torque")]
     public GameObject ICE;
     public TMP_Dropdown engineType;
     public TMP_InputField peakPower;
@@ -112,6 +128,8 @@ public class EditorScript : MonoBehaviour
     bool playGears;
     float engFactor;
     float gearFactor;
+    int songCnt;
+    Vector3 note_y; //x is initial y pos; y is sign of bounce; z is timer
     
     void Start()
     {
@@ -121,10 +139,15 @@ public class EditorScript : MonoBehaviour
         defaultCamFOV = camObj.GetComponent<Camera>().fieldOfView;
         zoomSlide.value = 1;
         turnSlide.value = 0;
+        volSlide.value = PlayerPrefs.GetInt("SFX Volume", 40);
         TabButton(0);
         blockPanel.SetActive(false);
         saveMenu.SetActive(false);
         loadMenu.SetActive(false);
+        songs = ShuffleMusic(songs);
+        note_y.x = note.anchoredPosition.y;
+        note_y.y = 1;
+        note_y.z = note_time;
 
         //Shell
         renderShell.ClearOptions();
@@ -149,6 +172,7 @@ public class EditorScript : MonoBehaviour
     {
         ScaleCamera(data);
         HandleUI();
+        MenuMusic();
 
         if(waitTime>0) waitTime -= Time.deltaTime;
 
@@ -185,6 +209,8 @@ public class EditorScript : MonoBehaviour
     {
         zoom = zoomSlide.value;
         turn = turnSlide.value * -450;
+        volText[0].text = volText[1].text = "Vol " + volSlide.value.ToString();
+        PlayerPrefs.SetInt("SFX Volume", (int)volSlide.value);
 
         Color blue = Color.blue;
         ColorUtility.TryParseHtmlString("#006CC8", out blue);
@@ -607,6 +633,7 @@ public class EditorScript : MonoBehaviour
         
         blockPanel.SetActive(false);
         loadMenu.SetActive(false);
+        ChangeDescription("shellName");
     }
 
     public void Cancel()
@@ -890,16 +917,16 @@ public class EditorScript : MonoBehaviour
         }
         else if(field == "shellName")
         {
-            c = "The name of the body model linked to this car, having no influence on vehicle dynamics. \n";
-            size = 6;
+            c = "The name of the body model linked to this car, having no influence on handling. \n";
+            size = 7;
             if (data.shellName == "")
             {
-                c += GetFirstNLines(car.base_wheels_license, 8);
+                c += car.GetFirstNLines(car.base_wheels_license, 8);
             }
             else
             {
                 int index = car.FindShellByName(data.shellName);
-                c += GetFirstNLines(car.shells[index].license, car.shells[index].license_lines);
+                c += car.GetFirstNLines(car.shells[index].license, car.shells[index].license_lines);
             }
         }
 
@@ -907,24 +934,71 @@ public class EditorScript : MonoBehaviour
         description.fontSize = size;
     }
 
-    public string GetFirstNLines(TextAsset asset, int lineCount)
+    void MenuMusic()
     {
-        if (asset == null || lineCount <= 0) return string.Empty;
-
-        StringBuilder sb = new StringBuilder();
-
-        using (StringReader reader = new StringReader(asset.text))
+        BoundSongCnt();
+        if(musicPlayer.isPlaying == false)
         {
-            string line;
-            int count = 0;
-
-            while ((line = reader.ReadLine()) != null && count < lineCount)
-            {
-                sb.AppendLine(line);
-                count++;
-            }
+            musicPlayer.clip = songs[songCnt].audio;
+            musicPlayer.Play();
+            songCnt++;
         }
 
-        return sb.ToString();
+        BoundSongCnt();
+        int index = (songCnt==0) ? songs.Length-1 : songCnt-1;
+        songText[0].text = songText[1].text = "'" + songs[index].title + "' by " + songs[index].author;
+        musicPlayer.volume = songs[index].volume * car.sfx_volume / 9f;
+
+        float x = (20 - (songs[index].title.Length + songs[index].author.Length)) * 3.9f;
+        float target = note_y.x + note_y.y*1.2f;
+        float y = Mathf.Lerp(note.anchoredPosition.y, target, note_lerp);
+        note.anchoredPosition = new Vector2(x, y);
+
+        if(note_y.z > 0) note_y.z -= Time.deltaTime;
+        else
+        {
+            note_y.y *= -1;
+            note_y.z = note_time;
+        }
+    }
+
+    void BoundSongCnt()
+    {
+        if(songCnt>=songs.Length) songCnt-=songs.Length;
+        if(songCnt < 0) songCnt = songs.Length + songCnt;
+    }
+
+    public void NextSong()
+    {
+        musicPlayer.Stop();
+    }
+
+    public void PrevSong()
+    {
+        musicPlayer.Stop();
+        songCnt-=2;
+    }
+
+    Music[] ShuffleMusic(Music[] input)
+    {
+        Music[] result = new Music[input.Length];
+        int i=0;
+        while (i < input.Length)
+        {
+            int pick = Random.Range(0, input.Length);
+            if (input[pick] != null)
+            {
+                result[i] = input[pick];
+                input[pick] = null;
+                i++;
+            }
+        }
+        
+        return result;
+    }
+
+    public void Quit()
+    {
+        Application.Quit();
     }
 }

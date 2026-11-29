@@ -10,6 +10,7 @@ using TMPro;
 using System.Collections.Generic;
 using UnityEngine.SceneManagement;
 using System;
+using System.Text;
 
 [System.Serializable]
 public class Surface
@@ -31,6 +32,8 @@ public class Circuit
 {
     public string name;
     public GameObject obj;
+    public TextAsset license;
+    public int license_lines;
 }
 
 public class VehicleDynamics : MonoBehaviour
@@ -159,6 +162,7 @@ public class VehicleDynamics : MonoBehaviour
     public TMP_Text gText;
     public TMP_Text lapText;
     public TMP_Text pbText;
+    public TMP_Text lapConditionText;
     public TMP_Text[] infoText = new TMP_Text[2];
     public RectTransform indicator;
     public GameObject infoPanelObj;
@@ -166,6 +170,7 @@ public class VehicleDynamics : MonoBehaviour
     public ParticleSystem[] tireFumes;
     public Transform[] base_wheels = new Transform[4];
     public TextAsset base_wheels_license;
+    public GameObject track_license;
 
     //PRIVATE
     Vector3 FA; //front axle
@@ -222,6 +227,7 @@ public class VehicleDynamics : MonoBehaviour
     float lap_timer;
     float thisLap = -1;
     float[] prevLap = new float[2];
+    bool midway_lap;
     CamPos[] camPos;
     string circuit_name;
     int circuit_nr;
@@ -309,6 +315,7 @@ public class VehicleDynamics : MonoBehaviour
         UpdateValues();
 
         //Sound and Visual Effects
+        sfx_volume = Mathf.Clamp01((float)PlayerPrefs.GetInt("SFX Volume", 40) / 100);
         if(!editorMode) SoundEffects();
         VisualEffects();
 
@@ -1233,6 +1240,7 @@ public class VehicleDynamics : MonoBehaviour
             {
                 infoIndex.z = 0;
                 infoIndex.y = 0;
+                track_license.SetActive(false);
             }
         }
         if (PanelUp.WasPressedThisFrame() && infoIndex.z == 1)
@@ -1806,7 +1814,8 @@ public class VehicleDynamics : MonoBehaviour
             }
             if(Mathf.Abs(wheelTorque[i]) < 5) vol_t *= Mathf.Clamp01(ctrVel[i].magnitude / 15);
 
-            audio.volume = Mathf.Lerp(audio.volume, vol_t * sfx_volume / 5, 0.2f);
+            float small_factor = (wheelbase < 2) ? 0.6f : 1f;
+            audio.volume = Mathf.Lerp(audio.volume, vol_t * small_factor * sfx_volume / 5, 0.2f);
             audio.pitch = sf.basePitch_tire + vol_for_pitch * sf.pitchMultiplier_tire;
             audio.clip = sf.tire_noise;
 
@@ -2079,6 +2088,16 @@ public class VehicleDynamics : MonoBehaviour
             infoText[0].text += "Tire Groove \n";
             string sign = (extra_tire_groove >= 0) ? "+" : "";
             infoText[1].text += base_tire_groove.ToString("F1") + " " + sign + extra_tire_groove.ToString("F1") + " = " + (base_tire_groove + extra_tire_groove).ToString("F1");
+        
+            if(infoIndex.y == 1 && circuits[circuit_nr].license!=null && circuits[circuit_nr].license_lines!=0)
+            {
+                track_license.SetActive(true);
+                track_license.transform.Find("Info").GetComponent<TMP_Text>().text = GetFirstNLines(circuits[circuit_nr].license, circuits[circuit_nr].license_lines);
+            }
+            else
+            {
+                track_license.SetActive(false);
+            }
         }
     }
 
@@ -2123,8 +2142,10 @@ public class VehicleDynamics : MonoBehaviour
         pbText.text = (prevLap[lap] > 1) ? TimeToString(prevLap[lap]) : "--:--.--";
         pbText.text += "\n";
 
-        float best = PlayerPrefs.GetFloat("best_lap_" + circuit_name + "_" + carName);
+        float best = PlayerPrefs.GetFloat("best_lap_" + circuit_name + "_" + surfaces[(int)surfaceInterp.x].name + "_" + carName);
         pbText.text += (best > 1) ? TimeToString(best) : "--:--.--";
+
+        lapConditionText.text = "On " + surfaces[(int)surfaceInterp.x].name;
 
         if (resetTimes)
         {
@@ -2132,7 +2153,7 @@ public class VehicleDynamics : MonoBehaviour
             thisLap = -1;
             prevLap[0] = 0;
             prevLap[1] = 0;
-            PlayerPrefs.SetFloat("best_lap_" + circuit_name + "_" + carName, 0f);
+            PlayerPrefs.SetFloat("best_lap_" + circuit_name + "_" + surfaces[(int)surfaceInterp.x].name + "_" + carName, 0f);
         }
     }
 
@@ -2154,17 +2175,23 @@ public class VehicleDynamics : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if(other.gameObject.tag == "Finish")
+        if(other.gameObject.tag == "Midway")
         {
-            float best = PlayerPrefs.GetFloat("best_lap_" + circuit_name + "_" + carName);
+            midway_lap = true;
+        }
+        
+        if(other.gameObject.tag == "Finish" && midway_lap)
+        {
+            float best = PlayerPrefs.GetFloat("best_lap_" + circuit_name + "_" + surfaces[(int)surfaceInterp.x].name + "_" + carName);
             if(thisLap > 0 && (best > thisLap || best <= 0))
             {
-                PlayerPrefs.SetFloat("best_lap_" + circuit_name + "_" + carName, thisLap);
+                PlayerPrefs.SetFloat("best_lap_" + circuit_name + "_" + surfaces[(int)surfaceInterp.x].name + "_" + carName, thisLap);
             }
             
             prevLap[1] = prevLap[0];
             prevLap[0] = thisLap;
             thisLap = 0;
+            midway_lap = false;
         }
     }
 
@@ -2228,6 +2255,7 @@ public class VehicleDynamics : MonoBehaviour
         prevLap[1] = 0;
         prevLap[0] = 0;
         thisLap = -1;
+        midway_lap = false;
 
         //Change Track
         if(circuit_obj != null) UnityEngine.Object.Destroy(circuit_obj);
@@ -2331,5 +2359,31 @@ public class VehicleDynamics : MonoBehaviour
         Vector3 scale = new Vector3(cubeScale.x * trackwidth * (0.8f + Mathf.Cos(bounce_angle.x)/4.5f), cubeScale.y * (height - clearance) * (0.85f + Mathf.Sin(bounce_angle.x)/3f), cubeScale.z * wheelbase);
 
         sh.ScaleShell(scale, justScale: true);
+    }
+
+    public string GetFirstNLines(TextAsset asset, int lineCount)
+    {
+        if (asset == null || lineCount <= 0) return string.Empty;
+
+        StringBuilder sb = new StringBuilder();
+
+        using (StringReader reader = new StringReader(asset.text))
+        {
+            string line;
+            int count = 0;
+
+            while ((line = reader.ReadLine()) != null && count < lineCount)
+            {
+                sb.AppendLine(line);
+                count++;
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    public void Escape()
+    {
+        SceneManager.LoadScene("Editor");
     }
 }

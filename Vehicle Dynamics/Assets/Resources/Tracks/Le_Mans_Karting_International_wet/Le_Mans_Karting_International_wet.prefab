@@ -574,6 +574,7 @@ Transform:
   m_Children:
   - {fileID: 2078060638230262337}
   - {fileID: 6301060031551017379}
+  - {fileID: 4125459909774235852}
   - {fileID: 6773423207638389107}
   - {fileID: 1407565895348927769}
   m_Father: {fileID: 0}
@@ -9191,6 +9192,59 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8245729210094794350
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4125459909774235852}
+  - component: {fileID: 3378830440846342038}
+  m_Layer: 6
+  m_Name: Midway
+  m_TagString: Midway
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4125459909774235852
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8245729210094794350}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.018319016, z: -0, w: 0.9998323}
+  m_LocalPosition: {x: 89.8, y: 0, z: -107.3}
+  m_LocalScale: {x: 1.0999999, y: 1.1, z: 1.0999999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2516021452280132996}
+  m_LocalEulerAnglesHint: {x: 0, y: 2.099, z: 0}
+--- !u!65 &3378830440846342038
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8245729210094794350}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 11, y: 5, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &8248732003756708177
 GameObject:
   m_ObjectHideFlags: 0
