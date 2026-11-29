@@ -23,7 +23,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 1
-  controlID: 19640
+  controlID: 25095
   draggingID: 0
 --- !u!114 &2
 MonoBehaviour:
@@ -152,7 +152,7 @@ MonoBehaviour:
   m_MinSize: {x: 400, y: 112}
   m_MaxSize: {x: 32384, y: 16192}
   vertical: 0
-  controlID: 19641
+  controlID: 25096
   draggingID: 0
 --- !u!114 &4
 MonoBehaviour:
@@ -178,7 +178,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 1
-  controlID: 19642
+  controlID: 25097
   draggingID: 0
 --- !u!114 &5
 MonoBehaviour:
@@ -205,7 +205,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 56}
   m_MaxSize: {x: 24288, y: 8096}
   vertical: 0
-  controlID: 19643
+  controlID: 25098
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -226,8 +226,8 @@ MonoBehaviour:
     y: 0
     width: 348
     height: 668.6667
-  m_MinSize: {x: 201, y: 226}
-  m_MaxSize: {x: 4001, y: 4026}
+  m_MinSize: {x: 200, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
   m_ActualView: {fileID: 7}
   m_Panes:
   - {fileID: 7}
@@ -274,32 +274,43 @@ MonoBehaviour:
   m_SceneHierarchy:
     m_TreeViewState:
       scrollPos: {x: 0, y: 0}
-      m_SelectedIDs:
-      - m_Data: -579604
+      m_SelectedIDs: []
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -579604
-      - m_Data: -579592
-      - m_Data: -579578
-      - m_Data: -571480
-      - m_Data: -571456
-      - m_Data: -571442
-      - m_Data: -539834
-      - m_Data: -539462
-      - m_Data: -538216
-      - m_Data: -537260
-      - m_Data: -513010
-      - m_Data: -513006
-      - m_Data: -512992
-      - m_Data: -305816
-      - m_Data: -305812
-      - m_Data: -305798
-      - m_Data: -135930
-      - m_Data: -135926
-      - m_Data: -135912
-      - m_Data: -65568
-      - m_Data: -65566
+      - m_Data: -1815348
+      - m_Data: -1814976
+      - m_Data: -1813730
+      - m_Data: -1812774
+      - m_Data: -1661568
+      - m_Data: -1661566
+      - m_Data: -1645266
+      - m_Data: -1049876
+      - m_Data: -1049862
+      - m_Data: -1023052
+      - m_Data: -1023038
+      - m_Data: -991272
+      - m_Data: -991258
+      - m_Data: -939436
+      - m_Data: -939422
+      - m_Data: -480524
+      - m_Data: -480510
+      - m_Data: -469846
+      - m_Data: -469832
+      - m_Data: -426264
+      - m_Data: -426250
+      - m_Data: -418738
+      - m_Data: -418724
+      - m_Data: -417542
+      - m_Data: -417528
+      - m_Data: -415994
+      - m_Data: -415980
+      - m_Data: -406332
+      - m_Data: -406318
+      - m_Data: -132196
+      - m_Data: -132172
+      - m_Data: -132158
+      - m_Data: -1338
       - m_Data: -1336
       m_RenameOverlay:
         m_UserAcceptedRename: 0
@@ -835,9 +846,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: -749.69476, y: 695.3489, z: 558.4041}
+    m_Target: {x: -3.386339, y: 3.565609, z: -3.5327775}
     speed: 2
-    m_Value: {x: -749.69476, y: 695.3489, z: 558.4041}
+    m_Value: {x: -3.386339, y: 3.565609, z: -3.5327775}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -883,9 +894,9 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.07087358, y: 0.8905655, z: -0.42449352, w: 0.1485417}
+    m_Target: {x: -0.0077574677, y: -0.16419457, z: 0.0009677987, w: -0.98664814}
     speed: 2
-    m_Value: {x: 0.07085979, y: 0.8903922, z: -0.4244109, w: 0.1485128}
+    m_Value: {x: -0.0077555464, y: -0.1641539, z: 0.000967559, w: -0.9864038}
   m_Size:
     m_Target: 12.124355
     speed: 2
@@ -1025,7 +1036,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets/Resources
+    - Assets/Resources/Shells
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -1035,7 +1046,7 @@ MonoBehaviour:
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets/Resources
+  - Assets/Resources/Shells
   m_LastFoldersGridSize: 64
   m_LastProjectPath: C:\Users\lucap\Documents\GitHub\Vehicle-Dynamics\Vehicle Dynamics
   m_LockTracker:
@@ -1044,18 +1055,18 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 79}
     m_SelectedIDs:
-    - m_Data: 101630
+    - m_Data: 97454
     m_LastClickedID:
-      m_Data: 101630
+      m_Data: 97454
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 101622
-    - m_Data: 101624
-    - m_Data: 101626
-    - m_Data: 101628
-    - m_Data: 101630
-    - m_Data: 101632
-    - m_Data: 101634
+    - m_Data: 97328
+    - m_Data: 97330
+    - m_Data: 97332
+    - m_Data: 97334
+    - m_Data: 97336
+    - m_Data: 97338
+    - m_Data: 97340
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1090,13 +1101,13 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 101622
-    - m_Data: 101624
-    - m_Data: 101626
-    - m_Data: 101628
-    - m_Data: 101630
-    - m_Data: 101632
-    - m_Data: 101634
+    - m_Data: 97328
+    - m_Data: 97330
+    - m_Data: 97332
+    - m_Data: 97334
+    - m_Data: 97336
+    - m_Data: 97338
+    - m_Data: 97340
     - m_Data: 1000000000
     - m_Data: 2147483647
     m_RenameOverlay:
@@ -1125,10 +1136,9 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
   m_ListAreaState:
-    m_SelectedInstanceIDs:
-    - m_Data: -579604
-    m_LastClickedInstanceID: -579604
-    m_HadKeyboardFocusLastEvent: 0
+    m_SelectedInstanceIDs: []
+    m_LastClickedInstanceID: 0
+    m_HadKeyboardFocusLastEvent: 1
     m_ExpandedInstanceIDs: []
     m_RenameOverlay:
       m_UserAcceptedRename: 0

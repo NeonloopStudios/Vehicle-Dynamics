@@ -231,6 +231,7 @@ public class VehicleDynamics : MonoBehaviour
     Vector2Int infoMax; //x is max number of tabs; y is max number of rows per tab (including tab)
     CarData savedData;
     bool physicsUpdate;
+    float physicsUpdateTimer=float.NaN;
 
     //PID Force
     [Header("PID Force")]
@@ -294,6 +295,15 @@ public class VehicleDynamics : MonoBehaviour
     {
         Physics.gravity = new Vector3(0f, -g, 0f); 
         if(!editorMode) InputControls();
+        if (physicsUpdateTimer != float.NaN)
+        {
+            if(physicsUpdateTimer > 0) physicsUpdateTimer -= Time.deltaTime;
+            else
+            {
+                physicsUpdate = true;
+                physicsUpdateTimer = float.NaN;
+            }
+        }
 
         //Values which don't require fixedDeltaTime to update
         UpdateValues();
@@ -373,6 +383,17 @@ public class VehicleDynamics : MonoBehaviour
 
     void FixedUpdate()
     {   
+        //Track change
+        if (circuit_change != 0)
+        {
+            physicsUpdate = false;
+            int nr = circuit_nr + circuit_change;
+            nr = (nr < circuits.Length) ? nr : 0;
+            nr = (nr >= 0) ? nr : circuits.Length - 1;
+            ChangeTrack(circuits[nr].name);
+            circuit_change = 0;
+        }
+        
         if (physicsUpdate)
         {
             rb.isKinematic = false;
@@ -391,6 +412,8 @@ public class VehicleDynamics : MonoBehaviour
         //Solve the positions, velocities, and forces on each tire
         for(int i=0; i<4; i++)
         {
+            if(!physicsUpdate) break;
+            
             //Steer the front tires
             if(i<2)
             {
@@ -416,7 +439,7 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Keep car stationary
-        if(not_stat == 0)
+        if(not_stat == 0 && physicsUpdate)
         {
             rb.AddForce(PID_Force(Vector3.zero));
             rb.AddTorque(PID_Torque(Vector3.zero), ForceMode.Acceleration);
@@ -433,18 +456,8 @@ public class VehicleDynamics : MonoBehaviour
         //Add aerodynamic loads
         rideHeight.x = (tirePos[0] + tirePos[1]) / 2;
         rideHeight.y = (tirePos[2] + tirePos[3]) / 2;
-        rb.AddForceAtPosition(AeroLoads(aeroBalance_f, rideHeight.x, 0), transform.TransformPoint(FA));
-        rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
-
-        //Track change
-        if (circuit_change != 0)
-        {
-            int nr = circuit_nr + circuit_change;
-            nr = (nr < circuits.Length) ? nr : 0;
-            nr = (nr >= 0) ? nr : circuits.Length - 1;
-            ChangeTrack(circuits[nr].name);
-            circuit_change = 0;
-        }
+        if(physicsUpdate) rb.AddForceAtPosition(AeroLoads(aeroBalance_f, rideHeight.x, 0), transform.TransformPoint(FA));
+        if(physicsUpdate) rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
 
         //Freeze laterally in editor mode
         if (editorMode)
@@ -626,7 +639,7 @@ public class VehicleDynamics : MonoBehaviour
             tempData.loaderIgnore = true;
             FileHandler.SaveCar(tempData, "temp_car");
         }
-        physicsUpdate = true;
+        physicsUpdateTimer = 5*Time.fixedDeltaTime;
     }
 
     void Instruments()
@@ -720,8 +733,6 @@ public class VehicleDynamics : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         vel = tireVel[i] + accel * dt;
         pos = tirePos[i] + vel * dt; //+ 0.5f * accel * Mathf.Pow(dt, 2);
-
-        //if(i==1) Debug.Log("c " + contactForce[i].y + " |  s " + springForce + " |  a " + antiForce + " |  b " + barForce + " |  d " + damperForce);
         
         return new Vector3(pos, vel, springForce + antiForce + barForce + damperForce);
     }
@@ -813,7 +824,7 @@ public class VehicleDynamics : MonoBehaviour
 
         //Add tire lateral and longitudinal forces to vehicle
         Vector3 tireRight = -Vector3.Cross(tireFwd[i], transform.up);
-        rb.AddForceAtPosition(force.x * tireRight + force.z * tireFwd[i], origin - transform.up * tireDiam * 0.5f);
+        if(physicsUpdate) rb.AddForceAtPosition(force.x * tireRight + force.z * tireFwd[i], origin - transform.up * tireDiam * 0.5f);
         
         return force;
     }
@@ -1000,7 +1011,7 @@ public class VehicleDynamics : MonoBehaviour
             br_tor = br_tor * brakeBias_r;
         }
         br_tor = br_tor * Mathf.Sign(wheelSpeed[i]);
-        //if(wheelSpeed[i] < 10) br_tor = br_tor * Mathf.Pow(Mathf.Abs(wheelSpeed[i]) / 10, 2);
+        if(localVel.magnitude < 4) br_tor /= 15;
 
         return dr_tor - br_tor;
     }
@@ -1650,7 +1661,7 @@ public class VehicleDynamics : MonoBehaviour
     {
         if((load_car == null || load_car == "") && loadData == null) return;
 
-        physicsUpdate = false;
+        if(localVel.magnitude < 10) physicsUpdate = false;
 
         CarData data = (loadData==null) ? FileHandler.LoadCar(load_car) : loadData;
         savedData = data;
@@ -2223,8 +2234,8 @@ public class VehicleDynamics : MonoBehaviour
         circuit_obj = UnityEngine.Object.Instantiate(circuits[circuit_nr].obj);
 
         //Move vehicle to spawnpoint
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+        if(!rb.isKinematic) rb.linearVelocity = Vector3.zero;
+        if(!rb.isKinematic) rb.angularVelocity = Vector3.zero;
         this.transform.parent = circuit_obj.transform.GetChild(0).transform;
         this.transform.localPosition = Vector3.zero;
         this.transform.localRotation = Quaternion.Euler(Vector3.zero);

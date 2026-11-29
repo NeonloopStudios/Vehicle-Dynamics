@@ -342,8 +342,8 @@
                 },
                 {
                     "name": "",
-                    "id": "f9f11138-33d8-476b-bb56-7f319ae72e2d",
-                    "path": "<Keyboard>/upArrow",
+                    "id": "330ceff9-ad15-40fb-9671-39ccbd786561",
+                    "path": "<Gamepad>/dpad/up",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -353,8 +353,19 @@
                 },
                 {
                     "name": "",
-                    "id": "330ceff9-ad15-40fb-9671-39ccbd786561",
-                    "path": "<Gamepad>/dpad/up",
+                    "id": "d2a2d090-ad0b-4510-9934-f826a90c8c72",
+                    "path": "<Keyboard>/y",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "PanelUp",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "f9f11138-33d8-476b-bb56-7f319ae72e2d",
+                    "path": "<Keyboard>/upArrow",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
