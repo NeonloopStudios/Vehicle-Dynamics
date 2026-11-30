@@ -438,7 +438,7 @@ public class VehicleDynamics : MonoBehaviour
             tireVel[i] = res.y;
             tireForce[i] = Mathf.Clamp(res.z, -sprungMass * g, sprungMass * g);
 
-            rb.AddForceAtPosition(-tireForce[i] * transform.up, tireCtr);
+            rb.AddForceAtPosition(NormalV3(-tireForce[i] * transform.up), tireCtr);
 
             //Find the slip angle and slip ratio
             slipAngle[i] = Mathf.Lerp(slipAngle[i], SlipAngle(i, tireCtr, tireFwd[i]), 0.8f);
@@ -463,8 +463,8 @@ public class VehicleDynamics : MonoBehaviour
         //Add aerodynamic loads
         rideHeight.x = (tirePos[0] + tirePos[1]) / 2;
         rideHeight.y = (tirePos[2] + tirePos[3]) / 2;
-        if(physicsUpdate) rb.AddForceAtPosition(AeroLoads(aeroBalance_f, rideHeight.x, 0), transform.TransformPoint(FA));
-        if(physicsUpdate) rb.AddForceAtPosition(AeroLoads(aeroBalance_r, rideHeight.y, 1), transform.TransformPoint(RA));
+        if(physicsUpdate) rb.AddForceAtPosition(NormalV3(AeroLoads(aeroBalance_f, rideHeight.x, 0)), transform.TransformPoint(FA));
+        if(physicsUpdate) rb.AddForceAtPosition(NormalV3(AeroLoads(aeroBalance_r, rideHeight.y, 1)), transform.TransformPoint(RA));
 
         //Freeze laterally in editor mode
         if (editorMode)
@@ -474,6 +474,15 @@ public class VehicleDynamics : MonoBehaviour
         }
 
         //Debug.Log(ctrVel[2].magnitude * ctrVel_sign[2] + "   " + wheelSpeed[2] + "   " + slipRatio[2] + "   " + wheelTorque[2] + "   " + (contactForce[2].z * tireDiam * 0.5f));
+    }
+
+    Vector3 NormalV3(Vector3 v)
+    {
+        if(!float.IsNormal(v.x)) v.x = 0f;
+        if(!float.IsNormal(v.y)) v.y = 0f;
+        if(!float.IsNormal(v.z)) v.z = 0f;
+
+        return v;
     }
 
     void VehicleSetUp()
@@ -739,9 +748,9 @@ public class VehicleDynamics : MonoBehaviour
         float accel = force / wheelMass;
         float dt = Time.fixedDeltaTime;
         vel = tireVel[i] + accel * dt;
-        pos = tirePos[i] + vel * dt; //+ 0.5f * accel * Mathf.Pow(dt, 2);
+        pos = tirePos[i] + vel * dt;
         
-        return new Vector3(pos, vel, springForce + antiForce + barForce + damperForce);
+        return NormalV3(new Vector3(pos, vel, springForce + antiForce + barForce + damperForce));
     }
 
     Vector3 ContactSolver(int i, out Vector3 origin) //between tire and ground
@@ -764,7 +773,6 @@ public class VehicleDynamics : MonoBehaviour
             
             for(int m=0; m<tireRayCount.y; m++)
             {
-                //float origin_offset = (-(tireRayCount.y-1)/2 + m / (tireRayCount.y-1)) * (2/(tireRayCount.y-1)) * tireWidthFrac * tireDiam/2;
                 float origin_offset = (1 - (2*m / (tireRayCount.y-1))) * tireWidthFrac * tireDiam/2;
                 Vector3 rayLocalOrigin = new Vector3(localOrigin.x + origin_offset, localOrigin.y, localOrigin.z);
                 Vector3 rayOrigin = transform.TransformPoint(rayLocalOrigin);
@@ -809,31 +817,29 @@ public class VehicleDynamics : MonoBehaviour
         float f_max = Mathf.Abs(force.y) * D;
         float f_combined = Mathf.Sqrt(Mathf.Pow(f_lat, 2) + Mathf.Pow(f_long, 2));
         float factor = 1;
-        if(!float.IsNaN(f_max / f_combined)) factor = f_max / f_combined;
+        if(float.IsNormal(f_max / f_combined)) factor = f_max / f_combined;
         if(factor < 1)
         {
             f_lat = f_lat * factor;
             f_long = f_long * factor;
         }
-        gripScaling[i] = f_combined / f_max; //Mathf.Lerp(gripScaling[i], factor, 0.05f);
+        if(float.IsNormal(f_combined / f_max)) gripScaling[i] = f_combined / f_max;
 
         if(ctrVel[i].magnitude > 0.5f || Mathf.Abs(wheelTorque[i]) > 1f || (!is_EV && gear != 0))
         {
             force += new Vector3(f_lat, 0f, f_long);
             not_stat += 1;
-            //Debug.Log(i + " not stat");
         }
         else
         {
             wheelSpeed[i] = 0;
-            //Debug.Log(i + " stat");
         }
 
         //Add tire lateral and longitudinal forces to vehicle
         Vector3 tireRight = -Vector3.Cross(tireFwd[i], transform.up);
-        if(physicsUpdate) rb.AddForceAtPosition(force.x * tireRight + force.z * tireFwd[i], origin - transform.up * tireDiam * 0.5f);
+        if(physicsUpdate) rb.AddForceAtPosition(NormalV3(force.x * tireRight + force.z * tireFwd[i]), origin - transform.up * tireDiam * 0.5f);
         
-        return force;
+        return NormalV3(force);
     }
 
     Vector3 SteerSolver(int i)
