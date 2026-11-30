@@ -90,6 +90,7 @@ public class VehicleDynamics : MonoBehaviour
     [Header("Suspension")]
     public float clearance; //at static loaded conditions, in m
     public float ackermann_percent;
+    public bool unsprungFrame; //if true the vehicle's wheels are connected directly to the frame
     public float wheelMass; //tire and upright assembly
     public float[] fq; //first front axle then rear axle; target ride frequencies
     public float rollGradient; //degrees of body roll per lateral G
@@ -469,7 +470,9 @@ public class VehicleDynamics : MonoBehaviour
         //Freeze laterally in editor mode
         if (editorMode)
         {
-            transform.position = new Vector3(0, transform.position.y, 0);
+            float y = transform.position.y;
+            if(!float.IsNormal(y)) y = 1;
+            transform.position = new Vector3(0, y, 0);
             transform.rotation = Quaternion.Euler(0, 0, 0);
         }
 
@@ -647,7 +650,7 @@ public class VehicleDynamics : MonoBehaviour
         //Set position in editor
         if (editorMode)
         {
-            transform.position = new Vector3(0, 0.2f * COG.y, 0);
+            transform.position = NormalV3(new Vector3(0, 0.2f * COG.y, 0));
             transform.rotation = Quaternion.Euler(0, 0, 0);
             GameObject.Find("Editor Canvas").GetComponent<EditorScript>().UpdateEditorInfo();
 
@@ -749,6 +752,8 @@ public class VehicleDynamics : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         vel = tireVel[i] + accel * dt;
         pos = tirePos[i] + vel * dt;
+
+        if(unsprungFrame) return NormalV3(new Vector3(tireDiam/2, 0, -contactForce[i].y));
         
         return NormalV3(new Vector3(pos, vel, springForce + antiForce + barForce + damperForce));
     }
@@ -770,6 +775,8 @@ public class VehicleDynamics : MonoBehaviour
 
             Color col = (gripScaling[i] > 1) ? Color.yellow : Color.green;
             if(contactForce[i].y < 0.05f * sprungMass) col = Color.white;
+
+            int axle = (i<2) ? 0 : 1;
             
             for(int m=0; m<tireRayCount.y; m++)
             {
@@ -786,7 +793,8 @@ public class VehicleDynamics : MonoBehaviour
                     //Radial Force
                     float dx = tireDiam/2 - hit.distance;
                     float k = tire_k * tireRaySpread / (tireRayCount.y * tireRayCount.x * 20);
-                    float f_temp = Mathf.Max(0f, k * dx - tireVel[i] * tire_damp);
+                    float damping = (!unsprungFrame) ? tire_damp : 0.5f * 2 * Mathf.Sqrt(tire_k * weightDis[axle] / 2);
+                    float f_temp = Mathf.Max(0f, k * dx - tireVel[i] * damping);
                     Vector2 f = new Vector2(f_temp, f_temp); //x is longitudinal component and y is vertical component
 
                     float ang = 90 * Mathf.Deg2Rad - angle; //angle between ray and vertical; positive if in front of vertical ray, negative if behind
@@ -1138,7 +1146,7 @@ public class VehicleDynamics : MonoBehaviour
             float posZ = (i<2) ? wheelbase/2 : -wheelbase/2;
             float posX = (i%2==0) ? -trackwidth/2 - 0.08f : trackwidth/2 + 0.08f;
             Vector3 newPos = new Vector3(posX, (tirePos[i] - tireDiam/2 - base_wheel_offset) / transform.localScale.y, posZ);
-            base_wheels[i].localPosition = newPos;
+            base_wheels[i].localPosition = NormalV3(newPos);
         }
         else
         {
@@ -1149,7 +1157,14 @@ public class VehicleDynamics : MonoBehaviour
 
     void InputControls()
     {
+        keyboardInput = !(Gamepad.all.Count > 0);
+        
+        //Rumble gamepad
+        if(!keyboardInput) RumbleGamepad();
+        
         //AXIS INPUTS
+        float maxAng = maxSteerAngle - steerMaxNerf * Mathf.Pow(localVel.magnitude, 0.55f);
+        maxAng = Mathf.Clamp(maxAng, OptimalSlip(InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, false), track_tire).x, maxSteerAngle);
         if (keyboardInput)
         {
             if (W.ReadValue<float>() != 0)
@@ -1172,26 +1187,23 @@ public class VehicleDynamics : MonoBehaviour
             }
             brake = Mathf.Clamp(brake, 0f, 1f);
 
-            float strspd = Mathf.Clamp(steerSpeed - steerSpeedNerf * localVel.magnitude, 0.1f * steerSpeed, steerSpeed);
+            float strspd = Mathf.Clamp(steerSpeed - 0.35f * steerSpeedNerf * localVel.magnitude, 0.1f * steerSpeed, steerSpeed);
             if (D.ReadValue<float>() != 0)
             {
                 steerAngle += strspd * Time.deltaTime;
             }
-            if (A.ReadValue<float>() != 0)
+            else if (A.ReadValue<float>() != 0)
             {
                 steerAngle -= strspd * Time.deltaTime;
             }
-            if (D.ReadValue<float>() != 0 && A.ReadValue<float>() != 0)
+            else
             {
-                steerAngle = 0;
+                steerAngle -= strspd * Time.deltaTime * Mathf.Sign(steerAngle);
             }
-            steerAngle = Mathf.Clamp(steerAngle, -maxSteerAngle, maxSteerAngle);
+            steerAngle = Mathf.Clamp(steerAngle, -maxAng, maxAng);
         }
         else
         {
-            float maxAng = maxSteerAngle - steerMaxNerf * Mathf.Pow(localVel.magnitude, 0.55f);
-            maxAng = Mathf.Clamp(maxAng, OptimalSlip(InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, false), track_tire).x, maxSteerAngle);
-            
             float steer_raw = Steer.ReadValue<float>();
             steerAngle = sensitivity.Evaluate(Mathf.Abs(steer_raw)) * Mathf.Sign(steer_raw) * maxAng;
             throttle = sensitivity_trigger.Evaluate(Accel.ReadValue<float>());
@@ -1448,6 +1460,22 @@ public class VehicleDynamics : MonoBehaviour
         }
     }
 
+    void RumbleGamepad()
+    {
+        float rumble = 0;
+        for(int i=0; i<4; i++)
+        {
+            if(gripScaling[i] > 1) rumble += Mathf.Log(gripScaling[i], 15);
+        }
+
+        float s_low = rumble / 10;
+        float s_high = rumble / 5;
+        float factor = (wheelbase < 2) ? 0.4f : 1;
+
+        if(localVel.magnitude < 10) factor = 0;
+        Gamepad.current.SetMotorSpeeds(s_low * factor, s_high * factor);
+    }
+
     void CarChange(int direction)
     {
         //Find current car
@@ -1607,6 +1635,7 @@ public class VehicleDynamics : MonoBehaviour
         //Suspension
         data.clearance = clearance.ToString("F" + dig.ToString());
         data.ackermann_percent = ackermann_percent.ToString("F" + dig.ToString());
+        data.unsprungFrame = unsprungFrame;
         data.wheelMass = wheelMass.ToString("F" + dig.ToString());
         data.fq = new string[fq.Length];
         for (int i=0; i<fq.Length; i++)
@@ -1707,6 +1736,7 @@ public class VehicleDynamics : MonoBehaviour
         //Suspension
         clearance = float.Parse(data.clearance);
         ackermann_percent = float.Parse(data.ackermann_percent);
+        unsprungFrame = data.unsprungFrame;
         wheelMass = float.Parse(data.wheelMass);
         fq = new float[data.fq.Length];
         for (int i=0; i<fq.Length; i++)
@@ -1790,10 +1820,10 @@ public class VehicleDynamics : MonoBehaviour
     void SoundEffects()
     {
         //Tire Noise
-        tireSound[0].transform.localPosition = FA + new Vector3(-trackwidth/2, tirePos[0] - tireDiam/2, 0f);
-        tireSound[1].transform.localPosition = FA + new Vector3(trackwidth/2, tirePos[1] - tireDiam/2, 0f);
-        tireSound[2].transform.localPosition = RA + new Vector3(-trackwidth/2, tirePos[2] - tireDiam/2, 0f);
-        tireSound[3].transform.localPosition = RA + new Vector3(trackwidth/2, tirePos[3] - tireDiam/2, 0f);
+        tireSound[0].transform.localPosition = NormalV3(FA + new Vector3(-trackwidth/2, tirePos[0] - tireDiam/2, 0f));
+        tireSound[1].transform.localPosition = NormalV3(FA + new Vector3(trackwidth/2, tirePos[1] - tireDiam/2, 0f));
+        tireSound[2].transform.localPosition = NormalV3(RA + new Vector3(-trackwidth/2, tirePos[2] - tireDiam/2, 0f));
+        tireSound[3].transform.localPosition = NormalV3(RA + new Vector3(trackwidth/2, tirePos[3] - tireDiam/2, 0f));
         Surface sf = InterpolateSurface(surfaceInterp, base_tire_groove + extra_tire_groove, false);
         for(int i=0; i<4; i++)
         {
@@ -2114,7 +2144,7 @@ public class VehicleDynamics : MonoBehaviour
         if(infoIndex.z == 0)
         {
             upPanelObj.SetActive(true);
-            upPanelObj.transform.GetChild(0).GetComponent<TMP_Text>().text = (keyboardInput) ? "Tab" : "Y";
+            upPanelObj.transform.GetChild(0).GetComponent<TMP_Text>().text = "Y";
             panelPos = new Vector2(0, -120f);
         }
         else

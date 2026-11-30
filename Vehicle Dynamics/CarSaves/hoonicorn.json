@@ -23,6 +23,7 @@
     "base_tire_groove": "0.20",
     "clearance": "0.08",
     "ackermann_percent": "0.15",
+    "unsprungFrame": false,
     "wheelMass": "32.00",
     "fq": [
         "2.60",

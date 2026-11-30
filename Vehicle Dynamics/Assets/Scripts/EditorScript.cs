@@ -14,6 +14,7 @@ using UnityEditor;
 public class Music
 {
     public AudioClip audio;
+    public int time;
     public float volume;
     public string title;
     public string author;
@@ -43,6 +44,7 @@ public class EditorScript : MonoBehaviour
     public RectTransform note;
     public AudioSource musicPlayer;
     public Music[] songs;
+    public TMP_Text pauseText;
 
     [Header("Chassis & Mass")]
     public TMP_InputField carName;
@@ -65,6 +67,8 @@ public class EditorScript : MonoBehaviour
     public TMP_InputField track_tire;
     public TMP_InputField base_tire_groove;
     public TMP_InputField clearance;
+    public TMP_Dropdown frame;
+    public GameObject sprungObj;
     public TMP_InputField wheelMass;
     public TMP_InputField[] fq = new TMP_InputField[2];
     public TMP_Text[] wheelRate = new TMP_Text[2];
@@ -325,6 +329,8 @@ public class EditorScript : MonoBehaviour
         track_tire.text = newData.track_tire;
         base_tire_groove.text = newData.base_tire_groove;
         clearance.text = newData.clearance;
+        frame.value = (newData.unsprungFrame) ? 1 : 0;
+        sprungObj.SetActive(!newData.unsprungFrame);
         wheelMass.text = newData.wheelMass;
         rollGradient.text = newData.rollGradient;
         for(int i=0; i<2; i++)
@@ -468,8 +474,8 @@ public class EditorScript : MonoBehaviour
 
         //Tire & Suspension
         newData.tireDiam = Round(tireDiam.text, dig, 0.1f, 2f);
-        newData.tire_k = Round(tire_k.text, dig, 50000f, 500000f, 1000f);
-        newData.tire_damp = Round(tire_damp.text, dig, 25f, 200f);
+        newData.tire_k = Round(tire_k.text, dig, 15000f, 500000f, 1000f);
+        newData.tire_damp = Round(tire_damp.text, dig, 10f, 200f);
         newData.rolling_resistance = Round(rolling_resistance.text, 3, 0f, 0.1f);
         newData.track_tire = Round(track_tire.text, dig, 0, 1);
         newData.base_tire_groove = Round(base_tire_groove.text, dig, 0, 0.5f);
@@ -483,6 +489,8 @@ public class EditorScript : MonoBehaviour
         }
         float mass;
         float.TryParse(newData.sprungMass, NumberStyles.Float, CultureInfo.InvariantCulture, out mass);
+        newData.unsprungFrame = frame.value == 1;
+        sprungObj.SetActive(frame.value == 0);
         newData.wheelMass = Round(wheelMass.text, dig, mass / 70, 0.25f * mass);
         newData.rollGradient = Round(rollGradient.text, dig);
         for(int i=0; i<2; i++)
@@ -582,6 +590,7 @@ public class EditorScript : MonoBehaviour
         revertData[1] = revertData[0];
         revertData[0] = data;
         CarData temp = FromEditor();
+        ToEditor(temp);
         if (temp != null)
         {
             data = temp;
@@ -793,6 +802,10 @@ public class EditorScript : MonoBehaviour
         {
             c = "The distance between the car floor and the track surface. Lower clearance can lower the center of gravity but risks scraping over curbs.";
         }
+        else if (field == "frame")
+        {
+            c = "Sprung frames are the basis of car suspension. Meanwhile, karts have their wheels bolted directly to the body: an unsprung frame.";
+        }
         else if (field == "ackermann_percent")
         {
             c = "Angles the inner front wheel more than the outer wheel during turns. Higher values improve low-speed turning efficiency. Formula cars use negative Ackermann to employ scrubbing for grip.";
@@ -936,15 +949,14 @@ public class EditorScript : MonoBehaviour
 
     void MenuMusic()
     {
-        BoundSongCnt();
-        if(musicPlayer.isPlaying == false)
+        songCnt = BoundSongCnt(songCnt);
+        if(musicPlayer.isPlaying == false && (musicPlayer.time >= songs[BoundSongCnt(songCnt-1)].time || musicPlayer.time == 0))
         {
             musicPlayer.clip = songs[songCnt].audio;
             musicPlayer.Play();
-            songCnt++;
+            songCnt = BoundSongCnt(songCnt+1);
         }
 
-        BoundSongCnt();
         int index = (songCnt==0) ? songs.Length-1 : songCnt-1;
         songText[0].text = songText[1].text = "'" + songs[index].title + "' by " + songs[index].author;
         musicPlayer.volume = songs[index].volume * car.sfx_volume / 9f;
@@ -960,12 +972,22 @@ public class EditorScript : MonoBehaviour
             note_y.y *= -1;
             note_y.z = note_time;
         }
+
+        if (musicPlayer.isPlaying)
+        {
+            pauseText.text = "||";
+        }
+        else
+        {
+            pauseText.text = "►";
+        }
     }
 
-    void BoundSongCnt()
+    int BoundSongCnt(int cnt)
     {
-        if(songCnt>=songs.Length) songCnt-=songs.Length;
-        if(songCnt < 0) songCnt = songs.Length + songCnt;
+        if(cnt>=songs.Length) cnt-=songs.Length;
+        if(cnt < 0) cnt = songs.Length + cnt;
+        return cnt;
     }
 
     public void NextSong()
@@ -977,6 +999,12 @@ public class EditorScript : MonoBehaviour
     {
         musicPlayer.Stop();
         songCnt-=2;
+    }
+    
+    public void PauseSong()
+    {
+        if(musicPlayer.isPlaying) musicPlayer.Pause();
+        else musicPlayer.UnPause();
     }
 
     Music[] ShuffleMusic(Music[] input)

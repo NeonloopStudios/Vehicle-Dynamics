@@ -38,6 +38,7 @@ public class CarData
     //Suspension
     public string clearance; //at static loaded conditions, in m
     public string ackermann_percent;
+    public bool unsprungFrame; //if true the vehicle's wheels are connected directly to the frame
     public string wheelMass; //tire and upright assembly
     public string[] fq = new string[2]; //first front axle then rear axle; target ride frequencies
     public string rollGradient; //degrees of body roll per lateral G
