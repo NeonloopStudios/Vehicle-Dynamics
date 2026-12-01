@@ -168,6 +168,7 @@ public class VehicleDynamics : MonoBehaviour
     public RectTransform indicator;
     public GameObject infoPanelObj;
     public GameObject upPanelObj;
+    public GameObject pauseMenu;
     public ParticleSystem[] tireFumes;
     public Transform[] base_wheels = new Transform[4];
     public TextAsset base_wheels_license;
@@ -290,6 +291,7 @@ public class VehicleDynamics : MonoBehaviour
 
     void Start()
     {   
+        pauseMenu.SetActive(false);
         physicsUpdate = true;
         if(!editorMode){
             string load = (EditorScript.loadCarOnStart != null && EditorScript.loadCarOnStart != "") ? EditorScript.loadCarOnStart : carToLoad;
@@ -316,7 +318,7 @@ public class VehicleDynamics : MonoBehaviour
         UpdateValues();
 
         //Sound and Visual Effects
-        sfx_volume = Mathf.Clamp01((float)PlayerPrefs.GetInt("SFX Volume", 40) / 100);
+        sfx_volume = ExpVol(Mathf.Clamp01((float)PlayerPrefs.GetInt("SFX Volume", 50) / 100));
         if(!editorMode) SoundEffects();
         VisualEffects();
 
@@ -1169,21 +1171,21 @@ public class VehicleDynamics : MonoBehaviour
         {
             if (W.ReadValue<float>() != 0)
             {
-                throttle += 0.01f;
+                throttle += 2.5f * Time.deltaTime;
             }
             else
             {
-                throttle -= 0.01f;
+                throttle -= 2.5f * Time.deltaTime;
             }
             throttle = Mathf.Clamp(throttle, 0f, 1f);
 
             if (S.ReadValue<float>() != 0)
             {
-                brake += 0.01f;
+                brake += 2.5f * Time.deltaTime;
             }
             else
             {
-                brake -= 0.01f;
+                brake -= 2.5f * Time.deltaTime;
             }
             brake = Mathf.Clamp(brake, 0f, 1f);
 
@@ -1456,7 +1458,7 @@ public class VehicleDynamics : MonoBehaviour
         //Back to editor
         if (Back.WasPressedThisFrame() && SceneManager.GetActiveScene().name != "Editor")
         {
-            SceneManager.LoadScene("Editor");
+            PauseGame();
         }
     }
 
@@ -1855,21 +1857,20 @@ public class VehicleDynamics : MonoBehaviour
             audio.pitch = sf.basePitch_tire + vol_for_pitch * sf.pitchMultiplier_tire;
             audio.clip = sf.tire_noise;
 
-            if(!audio.isPlaying) audio.Play();
-
-            //Debug.Log(i + "   " + vol + "   " + factor);
-            //if((i==0 && drive != driveType.RWD) || (i==2 && drive == driveType.RWD)) Debug.Log(i + "   " + (slipAngle[i] * Mathf.Rad2Deg / OptimalSlip(surfaceNr, track_tire).x).ToString("F2") + "   " + (slipRatio[i] / OptimalSlip(surfaceNr, track_tire).y).ToString("F2"));
+            if(!audio.isPlaying && Time.timeScale != 0) audio.Play();
         }
 
         //Wind Noise
         windSound.volume = Mathf.Clamp01(Mathf.Pow(localVel.magnitude, 1.17f) * sfx_volume / 200);
-        if(!windSound.isPlaying) windSound.Play();
+        if(!windSound.isPlaying && Time.timeScale != 0) windSound.Play();
 
         //Engine Noise
         int bound = (engineGain.Length > engineSound.Length) ? engineSound.Length : engineGain.Length;
         if(is_EV) bound = 0;
         for(int i=0; i<bound; i++)
         {
+            if(!engineSound[i].isPlaying && Time.timeScale != 0) engineSound[i].Play();
+            
             float rpm_factor = Mathf.Clamp01(engineSpeed[5] * ToRpm / redline_rpm);
             float vol_e = (engineOn) ? engineGain[i].x + engineGain[i].y * rpm_factor * (0.2f + (throttle / 1.11f)) : 0;
             float pitch_e = (engineOn) ? engineGain[i].z + 1.1f*engineGain[i].w * rpm_factor : engineGain[i].z / 2;
@@ -1904,6 +1905,15 @@ public class VehicleDynamics : MonoBehaviour
         }
         gearSound.volume = Mathf.Lerp(gearSound.volume, vol_g, 1.1f) * sfx_volume / 10;
         gearSound.pitch = Mathf.Lerp(gearSound.pitch, pitch_g, 1.1f);
+        if(!gearSound.isPlaying && Time.timeScale != 0) gearSound.Play();
+    }
+
+    void PauseSounds()
+    {
+        for(int i=0; i<4; i++) tireSound[i].GetComponent<AudioSource>().Pause();
+        windSound.Pause();
+        for(int i=0; i<engineSound.Length; i++) engineSound[i].Pause();
+        gearSound.Pause();
     }
 
     void ShellScaler()
@@ -2418,8 +2428,28 @@ public class VehicleDynamics : MonoBehaviour
         return sb.ToString();
     }
 
+    public void PauseGame()
+    {
+        Time.timeScale = 0;
+        pauseMenu.SetActive(true);
+        PauseSounds();
+    }
+
+    public void ResumeGame()
+    {
+        Time.timeScale = 1;
+        pauseMenu.SetActive(false);
+    }
+
     public void Escape()
     {
+        Time.timeScale = 1;
         SceneManager.LoadScene("Editor");
+    }
+
+    float ExpVol(float vol)
+    {
+        if(vol<=0.5f) return vol;
+        return Mathf.Pow(vol + 0.5f, 4) - 0.5f;
     }
 }
